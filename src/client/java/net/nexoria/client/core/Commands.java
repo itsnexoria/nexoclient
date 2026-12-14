@@ -1,0 +1,217 @@
+package net.nexoria.client.core;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+/** Chat commands. Type them with a leading dot, e.g. ".toggle flight". They are never sent to the server. */
+public final class Commands {
+	public static final String PREFIX = ".";
+
+	private Commands() {}
+
+	/** Fabric ALLOW_CHAT hook: return false to stop the message from being sent. */
+	public static boolean allowChat(String message) {
+		if (!message.startsWith(PREFIX) || message.startsWith("..")) return true;
+		try {
+			run(message.substring(1).trim());
+		} catch (Throwable t) {
+			say("\u00a7cCommand failed: " + t.getMessage());
+		}
+		return false;
+	}
+
+	public static void say(String msg) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) {
+			mc.player.displayClientMessage(Component.literal("\u00a78[\u00a7dNexo\u00a78] \u00a7f" + msg), false);
+		}
+	}
+
+	private static void run(String line) {
+		if (line.isEmpty()) {
+			help();
+			return;
+		}
+		String[] a = line.split("\\s+");
+		switch (a[0].toLowerCase()) {
+			case "help":
+			case "h":
+				help();
+				break;
+			case "toggle":
+			case "t": {
+				Module m = need(a, 1);
+				if (m != null) {
+					m.toggle();
+					say(m.name + (m.isEnabled() ? " \u00a7aON" : " \u00a7cOFF"));
+				}
+				break;
+			}
+			case "bind": {
+				Module m = need(a, 1);
+				if (m == null) break;
+				if (a.length < 3) {
+					say("Usage: .bind <module> <key|none>");
+					break;
+				}
+				int key = KeyUtil.parse(a[2]);
+				if (key == KeyUtil.INVALID) {
+					say("\u00a7cUnknown key '" + a[2] + "'. Try a letter, F1-F12, rshift, space, end, none...");
+					break;
+				}
+				m.setKey(key);
+				Config.save();
+				say(m.name + (key < 0 ? " unbound" : " bound to " + a[2].toUpperCase()));
+				break;
+			}
+			case "modules":
+			case "list": {
+				for (Category c : Category.values()) {
+					StringBuilder sb = new StringBuilder("\u00a7d" + c.label + "\u00a7f: ");
+					for (Module m : ModuleManager.byCategory(c)) {
+						sb.append(m.isEnabled() ? "\u00a7a" : "\u00a77").append(m.name).append("\u00a7f ");
+					}
+					say(sb.toString());
+				}
+				break;
+			}
+			case "panic":
+				Module p = ModuleManager.get("Panic");
+				if (p != null) p.setEnabled(true);
+				say("All modules off.");
+				break;
+			case "friend":
+			case "f":
+				friend(a);
+				break;
+			case "config":
+			case "cfg":
+				config(a);
+				break;
+			case "waypoint":
+			case "wp":
+				waypoint(a);
+				break;
+			case "license": {
+				if (a.length < 2 || a[1].equalsIgnoreCase("status")) {
+					say(License.statusLine());
+				} else {
+					License.setKey(a[1]);
+					say("License key saved, checking... (use .license status in a moment)");
+				}
+				break;
+			}
+			case "coords": {
+				Minecraft mc = Minecraft.getInstance();
+				if (mc.player != null && mc.getConnection() != null) {
+					mc.getConnection().sendChat(String.format("%.0f %.0f %.0f", mc.player.getX(), mc.player.getY(), mc.player.getZ()));
+				}
+				break;
+			}
+			default:
+				say("\u00a7cUnknown command. Type .help");
+		}
+	}
+
+	private static Module need(String[] a, int idx) {
+		if (a.length <= idx) {
+			say("\u00a7cMissing module name.");
+			return null;
+		}
+		Module m = ModuleManager.get(a[idx]);
+		if (m == null) say("\u00a7cNo module called '" + a[idx] + "'. Try .modules");
+		return m;
+	}
+
+	private static void friend(String[] a) {
+		if (a.length < 2) {
+			say("Usage: .friend add|remove <name>  or  .friend list");
+			return;
+		}
+		switch (a[1].toLowerCase()) {
+			case "add":
+				if (a.length < 3) say("Usage: .friend add <name>");
+				else say(Friends.add(a[2]) ? "Added friend " + a[2] : a[2] + " is already a friend");
+				break;
+			case "remove":
+			case "del":
+				if (a.length < 3) say("Usage: .friend remove <name>");
+				else say(Friends.remove(a[2]) ? "Removed " + a[2] : a[2] + " is not a friend");
+				break;
+			case "list":
+				say("Friends: " + (Friends.all().isEmpty() ? "none" : String.join(", ", Friends.all())));
+				break;
+			default:
+				say("Usage: .friend add|remove <name>  or  .friend list");
+		}
+	}
+
+	private static void config(String[] a) {
+		if (a.length < 2) {
+			say("Usage: .config save|load <name>  or  .config list");
+			return;
+		}
+		switch (a[1].toLowerCase()) {
+			case "save":
+				if (a.length < 3) say("Usage: .config save <name>");
+				else say(Config.saveProfile(a[2]) ? "Saved profile " + a[2] : "\u00a7cCould not save profile");
+				break;
+			case "load":
+				if (a.length < 3) say("Usage: .config load <name>");
+				else say(Config.loadProfile(a[2]) ? "Loaded profile " + a[2] : "\u00a7cNo profile called " + a[2]);
+				break;
+			case "list":
+				say("Profiles: " + (Config.profiles().isEmpty() ? "none" : String.join(", ", Config.profiles())));
+				break;
+			default:
+				say("Usage: .config save|load <name>  or  .config list");
+		}
+	}
+
+	private static void waypoint(String[] a) {
+		Minecraft mc = Minecraft.getInstance();
+		if (a.length < 2) {
+			say("Usage: .waypoint add|del <name>  or  .waypoint list");
+			return;
+		}
+		switch (a[1].toLowerCase()) {
+			case "add":
+				if (a.length < 3 || mc.player == null) {
+					say("Usage: .waypoint add <name>");
+				} else {
+					Waypoints.add(a[2], mc.player.getX(), mc.player.getY(), mc.player.getZ());
+					say("Waypoint '" + a[2] + "' saved (turn on the Waypoints module to see it)");
+				}
+				break;
+			case "del":
+			case "remove":
+				if (a.length < 3) say("Usage: .waypoint del <name>");
+				else say(Waypoints.remove(a[2]) ? "Removed " + a[2] : "No waypoint called " + a[2]);
+				break;
+			case "list": {
+				if (Waypoints.all().isEmpty()) {
+					say("No waypoints yet.");
+					break;
+				}
+				for (Waypoints.Point p : Waypoints.all()) {
+					say(String.format("%s  %.0f %.0f %.0f", p.name(), p.x(), p.y(), p.z()));
+				}
+				break;
+			}
+			default:
+				say("Usage: .waypoint add|del <name>  or  .waypoint list");
+		}
+	}
+
+	private static void help() {
+		say(".toggle <module>  (.t)   toggle a module");
+		say(".bind <module> <key|none>   set a keybind");
+		say(".modules   list all modules (green = on)");
+		say(".friend add|remove|list <name>   friends are never targeted");
+		say(".config save|load <name>, .config list   module profiles");
+		say(".waypoint add|del <name>, .waypoint list   (.wp)");
+		say(".coords   send your coordinates to chat");
+		say(".license <key>  /  .license status");
+		say(".panic   turn everything off");
+	}
+}

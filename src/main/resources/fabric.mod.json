@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "nexoclient",
+	"version": "${version}",
+	"name": "Nexo Client",
+	"description": "Utility client for CheatSMP.",
+	"authors": ["Nexoria"],
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["net.nexoria.client.NexoClient"]
+	},
+	"mixins": [
+		{
+			"config": "nexoclient.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

@@ -1,0 +1,100 @@
+package net.nexoria.client.core;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+import net.nexoria.client.gui.Notifications;
+import net.nexoria.client.gui.Theme;
+import net.nexoria.client.modules.ClientModule;
+import net.nexoria.client.setting.BoolSetting;
+import net.nexoria.client.setting.ModeSetting;
+import net.nexoria.client.setting.NumberSetting;
+import net.nexoria.client.setting.Setting;
+
+public abstract class Module {
+	protected static final Minecraft mc = Minecraft.getInstance();
+
+	public final String name;
+	public final String description;
+	public final Category category;
+	public final List<Setting> settings = new ArrayList<>();
+	/** When on, the keybind only keeps the module enabled while the key is held. */
+	public final BoolSetting holdBind = new BoolSetting("Hold Bind", false);
+
+	private boolean enabled;
+	private int key = -1; // GLFW key code, -1 = unbound
+	boolean keyWasDown;
+
+	protected Module(String name, String description, Category category) {
+		this.name = name;
+		this.description = description;
+		this.category = category;
+		settings.add(holdBind);
+	}
+
+	public boolean isEnabled() {
+		return enabled;
+	}
+
+	public int getKey() {
+		return key;
+	}
+
+	public void setKey(int key) {
+		this.key = key;
+	}
+
+	public void toggle() {
+		setEnabled(!enabled);
+	}
+
+	public void setEnabled(boolean value) {
+		if (value == enabled) return;
+		if (value && !License.allowed(this)) {
+			Notifications.push("License required for " + name + " (.license <key>)", 0xFFFF5566);
+			return;
+		}
+		enabled = value;
+		try {
+			if (value) onEnable(); else onDisable();
+		} catch (Throwable t) {
+			ModuleManager.LOGGER.error("Module {} failed on toggle", name, t);
+		}
+		Config.save();
+		ClientModule cm = ClientModule.INSTANCE;
+		if (!Config.isLoading() && mc.player != null && cm != null && cm.toggleMessages.get() && cm != this && !name.equals("Panic")) {
+			Notifications.push(name + (value ? " enabled" : " disabled"), value ? Theme.accent() : 0xFFFF5566);
+		}
+	}
+
+	/** Used by the config loader: sets state without firing onEnable/onDisable. */
+	void loadState(boolean value) {
+		this.enabled = value;
+	}
+
+	protected BoolSetting bool(String name, boolean def) {
+		BoolSetting s = new BoolSetting(name, def);
+		settings.add(s);
+		return s;
+	}
+
+	protected NumberSetting num(String name, double def, double min, double max, double step) {
+		NumberSetting s = new NumberSetting(name, def, min, max, step);
+		settings.add(s);
+		return s;
+	}
+
+	protected ModeSetting mode(String name, String def, String... modes) {
+		ModeSetting s = new ModeSetting(name, def, modes);
+		settings.add(s);
+		return s;
+	}
+
+	protected void onEnable() {}
+
+	protected void onDisable() {}
+
+	/** Called every client tick while enabled and in a world. */
+	public void onTick() {}
+}

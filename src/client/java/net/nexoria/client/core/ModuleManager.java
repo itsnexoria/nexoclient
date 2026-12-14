@@ -1,0 +1,194 @@
+package net.nexoria.client.core;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import net.minecraft.client.Minecraft;
+import net.nexoria.client.modules.Aimbot;
+import net.nexoria.client.modules.AutoArmor;
+import net.nexoria.client.modules.AutoCrystal;
+import net.nexoria.client.modules.BoxEsp;
+import net.nexoria.client.modules.ElytraFly;
+import net.nexoria.client.modules.Hitboxes;
+import net.nexoria.client.modules.Jetpack;
+import net.nexoria.client.modules.LongJump;
+import net.nexoria.client.modules.Nametags;
+import net.nexoria.client.modules.Radar;
+import net.nexoria.client.modules.StorageEsp;
+import net.nexoria.client.modules.Strafe;
+import net.nexoria.client.modules.Tracers;
+import net.nexoria.client.modules.VehicleFly;
+import net.nexoria.client.modules.WaypointsModule;
+import net.nexoria.client.modules.AirJump;
+import net.nexoria.client.modules.Parkour;
+import net.nexoria.client.modules.AutoTool;
+import net.nexoria.client.modules.FastPlace;
+import net.nexoria.client.modules.NoPush;
+import net.nexoria.client.modules.NoRender;
+import net.nexoria.client.modules.NoSlow;
+import net.nexoria.client.modules.SafeWalk;
+import net.nexoria.client.modules.Timer;
+import net.nexoria.client.modules.Velocity;
+import net.nexoria.client.modules.Xray;
+import net.nexoria.client.modules.Zoom;
+import net.nexoria.client.modules.AntiAFK;
+import net.nexoria.client.modules.AutoEat;
+import net.nexoria.client.modules.AutoRespawn;
+import net.nexoria.client.modules.AutoSprint;
+import net.nexoria.client.modules.AutoTotem;
+import net.nexoria.client.modules.ChestStealer;
+import net.nexoria.client.modules.Criticals;
+import net.nexoria.client.modules.NoFall;
+import net.nexoria.client.modules.ClientModule;
+import net.nexoria.client.modules.Esp;
+import net.nexoria.client.modules.FastLadder;
+import net.nexoria.client.modules.Flight;
+import net.nexoria.client.modules.Fullbright;
+import net.nexoria.client.modules.Glide;
+import net.nexoria.client.modules.HighJump;
+import net.nexoria.client.modules.Jesus;
+import net.nexoria.client.modules.KillAura;
+import net.nexoria.client.modules.Nuker;
+import net.nexoria.client.modules.Panic;
+import net.nexoria.client.modules.Reach;
+import net.nexoria.client.modules.Scaffold;
+import net.nexoria.client.modules.Sneak;
+import net.nexoria.client.modules.Spider;
+import net.nexoria.client.modules.Speed;
+import net.nexoria.client.modules.Step;
+import net.nexoria.client.modules.TriggerBot;
+import net.nexoria.client.modules.AutoWalk;
+
+public final class ModuleManager {
+	public static final Logger LOGGER = LoggerFactory.getLogger("nexoclient");
+	public static final List<Module> MODULES = new ArrayList<>();
+
+	private ModuleManager() {}
+
+	public static void init() {
+		// Combat
+		MODULES.add(new KillAura());
+		MODULES.add(new TriggerBot());
+		MODULES.add(new Aimbot());
+		MODULES.add(new AutoTotem());
+		MODULES.add(new Reach());
+		MODULES.add(new Criticals());
+		MODULES.add(new Velocity());
+		MODULES.add(new AutoCrystal());
+		MODULES.add(new Hitboxes());
+		// Movement
+		MODULES.add(new Flight());
+		MODULES.add(new Speed());
+		MODULES.add(new Step());
+		MODULES.add(new HighJump());
+		MODULES.add(new Glide());
+		MODULES.add(new Jesus());
+		MODULES.add(new Spider());
+		MODULES.add(new FastLadder());
+		MODULES.add(new AutoSprint());
+		MODULES.add(new AutoWalk());
+		MODULES.add(new Sneak());
+		MODULES.add(new NoFall());
+		MODULES.add(new NoSlow());
+		MODULES.add(new SafeWalk());
+		MODULES.add(new AirJump());
+		MODULES.add(new Parkour());
+		MODULES.add(new NoPush());
+		MODULES.add(new Timer());
+		MODULES.add(new ElytraFly());
+		MODULES.add(new Strafe());
+		MODULES.add(new LongJump());
+		MODULES.add(new VehicleFly());
+		MODULES.add(new Jetpack());
+		// Render
+		MODULES.add(new Esp());
+		MODULES.add(new Fullbright());
+		MODULES.add(new Xray());
+		MODULES.add(new Zoom());
+		MODULES.add(new NoRender());
+		MODULES.add(new BoxEsp());
+		MODULES.add(new Tracers());
+		MODULES.add(new Nametags());
+		MODULES.add(new StorageEsp());
+		MODULES.add(new WaypointsModule());
+		MODULES.add(new Radar());
+		// Player
+		MODULES.add(new Scaffold());
+		MODULES.add(new Nuker());
+		MODULES.add(new ChestStealer());
+		MODULES.add(new AutoEat());
+		MODULES.add(new AutoTool());
+		MODULES.add(new FastPlace());
+		MODULES.add(new AutoArmor());
+		MODULES.add(new AutoRespawn());
+		MODULES.add(new AntiAFK());
+		// Client
+		MODULES.add(new ClientModule());
+		MODULES.add(new Panic());
+
+		get("Client").loadState(true); // HUD on by default (config can override)
+
+		// Sensible default binds (users can change them in the ClickGUI with a middle click)
+		get("Flight").setKey(GLFW.GLFW_KEY_G);
+		get("KillAura").setKey(GLFW.GLFW_KEY_R);
+		get("Fullbright").setKey(GLFW.GLFW_KEY_B);
+		get("Esp").setKey(GLFW.GLFW_KEY_J);
+		get("Panic").setKey(GLFW.GLFW_KEY_END);
+		get("Xray").setKey(GLFW.GLFW_KEY_X);
+		get("Zoom").setKey(GLFW.GLFW_KEY_C);
+	}
+
+	public static Module get(String name) {
+		for (Module m : MODULES) {
+			if (m.name.equalsIgnoreCase(name)) return m;
+		}
+		return null;
+	}
+
+	public static List<Module> byCategory(Category c) {
+		List<Module> out = new ArrayList<>();
+		for (Module m : MODULES) {
+			if (m.category == c) out.add(m);
+		}
+		return out;
+	}
+
+	public static void tick() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) return;
+
+		// Keybinds (only while no screen is open)
+		if (mc.screen == null) {
+			long handle = mc.getWindow().handle();
+			for (Module m : MODULES) {
+				if (m.getKey() < 0) continue;
+				boolean down = GLFW.glfwGetKey(handle, m.getKey()) == GLFW.GLFW_PRESS;
+				if (m.holdBind.get()) {
+					if (down && !m.keyWasDown) m.setEnabled(true);
+					else if (!down && m.keyWasDown) m.setEnabled(false);
+				} else if (down && !m.keyWasDown) {
+					m.toggle();
+				}
+				m.keyWasDown = down;
+			}
+		}
+
+		for (Module m : MODULES) {
+			if (!m.isEnabled()) continue;
+			if (!License.allowed(m)) {
+				m.setEnabled(false);
+				continue;
+			}
+			try {
+				m.onTick();
+			} catch (Throwable t) {
+				LOGGER.error("Module {} crashed, disabling it", m.name, t);
+				m.setEnabled(false);
+			}
+		}
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"required": true,
+	"package": "net.nexoria.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"BlockMixin",
+		"ClientPacketListenerMixin",
+		"DeltaTrackerTimerMixin",
+		"EntityMixin",
+		"GameRendererMixin",
+		"GuiMixin",
+		"IndigoBlockRenderInfoMixin",
+		"LocalPlayerMixin",
+		"MinecraftMixin",
+		"MinecraftAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

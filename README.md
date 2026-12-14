@@ -1,0 +1,57 @@
+# Nexo Client (Fabric 1.21.11)
+
+Utility client for CheatSMP. Client-only Fabric mod, no mixins (so it's easy to maintain).
+
+## Build
+Needs JDK 21.
+
+    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.0.jar (not the -sources one)
+    ./gradlew runClient    # optional: test in a dev client (heavy on RAM)
+
+Low on RAM? Push to GitHub: .github/workflows/build.yml builds the jar for you
+(Actions tab -> latest run -> Artifacts -> nexoclient).
+
+Install: drop the jar in .minecraft/mods together with Fabric API 0.141.x for 1.21.11.
+
+## ClickGUI
+Left: category tabs. Middle: modules (click = select, switch or right-click = toggle, middle-click = bind).
+Right: settings of the selected module. Just start typing to search every module.
+Drag the NEXO logo to move the window. Bottom-left chip cycles the theme
+(Nexo, Ocean, Sunset, Forest, Cherry, Mono, Rainbow).
+
+## Controls
+- Right Shift: open/close the ClickGUI (rebindable in Minecraft controls)
+- Mouse wheel scrolls whichever pane the cursor is over
+- Config saved to config/nexoclient.json
+
+## Modules (54)
+Combat: KillAura, TriggerBot, Aimbot, AutoTotem, AutoCrystal, Reach, Hitboxes, Criticals, Velocity
+Movement: Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak,
+          NoFall, NoSlow, SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack
+Render: Esp, BoxEsp, Tracers, Nametags, StorageEsp, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
+Player: Scaffold, Nuker, ChestStealer, AutoEat, AutoTool, AutoArmor, FastPlace, AutoRespawn, AntiAFK
+Client: Client (HUD + theme), Panic (END key = everything off)
+
+Every module has a "Hold Bind" setting: the keybind then only keeps it on while the key is held.
+
+## Licensing
+See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in chat.
+
+## Chat commands (type in chat, never sent to the server)
+    .toggle <module>     (.t)
+    .bind <module> <key|none>
+    .modules
+    .friend add|remove|list <name>    friends are never targeted by KillAura/Aimbot/TriggerBot
+    .config save|load <name>, .config list    module profiles
+    .waypoint add|del <name>, .waypoint list  (.wp)
+    .coords    send your coordinates to chat
+    .panic
+    .help
+
+## Adding a module
+Copy any file in modules/, extend Module, add it in ModuleManager.init(). That's it.
+
+## Server notes (vanilla Fabric server)
+- Flight needs allow-flight=true in server.properties
+- Step/Speed can rubber-band because the vanilla server re-checks movement
+  (needs a small server-side mod to relax; planned along with licensing)
