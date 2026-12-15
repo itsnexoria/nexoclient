@@ -5,6 +5,7 @@
 	"client": [
 		"BlockMixin",
 		"ClientPacketListenerMixin",
+		"ConnectionMixin",
 		"DeltaTrackerTimerMixin",
 		"EntityMixin",
 		"GameRendererMixin",

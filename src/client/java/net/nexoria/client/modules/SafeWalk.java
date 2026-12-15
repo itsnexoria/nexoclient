@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -13,9 +14,12 @@ public class SafeWalk extends Module {
 
 	@Override
 	public void onTick() {
-		LocalPlayer p = mc.player;
-		if (!p.onGround() || p.isShiftKeyDown()) return;
+		stopAtEdge(mc.player);
+	}
 
+	/** Zeroes horizontal movement that would take you off a ledge. Also used by Scaffold. */
+	public static void stopAtEdge(LocalPlayer p) {
+		if (!p.onGround() || p.isShiftKeyDown()) return;
 		Vec3 v = p.getDeltaMovement();
 		double lookAhead = 3.0;
 		double x = v.x;
@@ -25,7 +29,7 @@ public class SafeWalk extends Module {
 		if (x != v.x || z != v.z) p.setDeltaMovement(x, v.y, z);
 	}
 
-	private boolean airBelow(double x, double y, double z) {
-		return mc.level.getBlockState(BlockPos.containing(x, y - 1.0, z)).isAir();
+	private static boolean airBelow(double x, double y, double z) {
+		return Minecraft.getInstance().level.getBlockState(BlockPos.containing(x, y - 1.0, z)).isAir();
 	}
 }

@@ -46,7 +46,12 @@ public final class Config {
 		try (Reader r = Files.newBufferedReader(p)) {
 			apply(JsonParser.parseReader(r).getAsJsonObject(), false, true);
 		} catch (Exception e) {
-			ModuleManager.LOGGER.error("Could not load config", e);
+			ModuleManager.LOGGER.error("Could not load config - keeping a backup and starting fresh", e);
+			try {
+				Files.copy(p, p.resolveSibling("nexoclient.json.bak"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			} catch (IOException ignored) {
+				// nothing else we can do
+			}
 		} finally {
 			loading = false;
 		}
@@ -107,6 +112,7 @@ public final class Config {
 
 	private static JsonObject build(boolean extras) {
 		JsonObject root = new JsonObject();
+		root.addProperty("_version", Migrations.CURRENT);
 		for (Module m : ModuleManager.MODULES) {
 			JsonObject o = new JsonObject();
 			o.addProperty("enabled", m.isEnabled());
@@ -154,6 +160,7 @@ public final class Config {
 	}
 
 	private static void apply(JsonObject root, boolean fireToggles, boolean extras) {
+		Migrations.run(root);
 		if (extras) {
 			if (root.has("_license")) {
 				JsonObject lo = root.getAsJsonObject("_license");

@@ -9,6 +9,23 @@ import org.slf4j.LoggerFactory;
 
 import net.minecraft.client.Minecraft;
 import net.nexoria.client.modules.Aimbot;
+import net.nexoria.client.modules.AntiVoid;
+import net.nexoria.client.modules.AutoBlock;
+import net.nexoria.client.modules.AutoClicker;
+import net.nexoria.client.modules.AutoFish;
+import net.nexoria.client.modules.AutoPot;
+import net.nexoria.client.modules.AutoReplenish;
+import net.nexoria.client.modules.AutoTrap;
+import net.nexoria.client.modules.AutoWeapon;
+import net.nexoria.client.modules.Blink;
+import net.nexoria.client.modules.BowAimbot;
+import net.nexoria.client.modules.ChatLogger;
+import net.nexoria.client.modules.InvMove;
+import net.nexoria.client.modules.InventoryCleaner;
+import net.nexoria.client.modules.NoClip;
+import net.nexoria.client.modules.ReverseStep;
+import net.nexoria.client.modules.Surround;
+import net.nexoria.client.modules.XCarry;
 import net.nexoria.client.modules.AutoArmor;
 import net.nexoria.client.modules.AutoCrystal;
 import net.nexoria.client.modules.BoxEsp;
@@ -80,6 +97,13 @@ public final class ModuleManager {
 		MODULES.add(new Velocity());
 		MODULES.add(new AutoCrystal());
 		MODULES.add(new Hitboxes());
+		MODULES.add(new AutoClicker());
+		MODULES.add(new AutoWeapon());
+		MODULES.add(new AutoPot());
+		MODULES.add(new BowAimbot());
+		MODULES.add(new AutoBlock());
+		MODULES.add(new Surround());
+		MODULES.add(new AutoTrap());
 		// Movement
 		MODULES.add(new Flight());
 		MODULES.add(new Speed());
@@ -104,6 +128,11 @@ public final class ModuleManager {
 		MODULES.add(new LongJump());
 		MODULES.add(new VehicleFly());
 		MODULES.add(new Jetpack());
+		MODULES.add(new Blink());
+		MODULES.add(new NoClip());
+		MODULES.add(new AntiVoid());
+		MODULES.add(new ReverseStep());
+		MODULES.add(new InvMove());
 		// Render
 		MODULES.add(new Esp());
 		MODULES.add(new Fullbright());
@@ -124,10 +153,15 @@ public final class ModuleManager {
 		MODULES.add(new AutoTool());
 		MODULES.add(new FastPlace());
 		MODULES.add(new AutoArmor());
+		MODULES.add(new AutoReplenish());
+		MODULES.add(new InventoryCleaner());
+		MODULES.add(new XCarry());
+		MODULES.add(new AutoFish());
 		MODULES.add(new AutoRespawn());
 		MODULES.add(new AntiAFK());
 		// Client
 		MODULES.add(new ClientModule());
+		MODULES.add(new ChatLogger());
 		MODULES.add(new Panic());
 
 		get("Client").loadState(true); // HUD on by default (config can override)
@@ -184,7 +218,9 @@ public final class ModuleManager {
 				continue;
 			}
 			try {
+				long t0 = System.nanoTime();
 				m.onTick();
+				m.tickMicros = m.tickMicros * 0.95 + ((System.nanoTime() - t0) / 1000.0) * 0.05;
 			} catch (Throwable t) {
 				LOGGER.error("Module {} crashed, disabling it", m.name, t);
 				m.setEnabled(false);

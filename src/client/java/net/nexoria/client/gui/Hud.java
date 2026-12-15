@@ -49,7 +49,9 @@ public final class Hud {
 					began = true;
 				}
 				try {
+					long t0 = System.nanoTime();
 					r.render2D(g, pt);
+					m.renderMicros = m.renderMicros * 0.95 + ((System.nanoTime() - t0) / 1000.0) * 0.05;
 				} catch (Throwable t) {
 					ModuleManager.LOGGER.error("Overlay {} crashed, disabling it", m.name, t);
 					m.setEnabled(false);

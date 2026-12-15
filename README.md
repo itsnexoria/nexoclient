@@ -24,15 +24,24 @@ Drag the NEXO logo to move the window. Bottom-left chip cycles the theme
 - Mouse wheel scrolls whichever pane the cursor is over
 - Config saved to config/nexoclient.json
 
-## Modules (54)
-Combat: KillAura, TriggerBot, Aimbot, AutoTotem, AutoCrystal, Reach, Hitboxes, Criticals, Velocity
-Movement: Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak,
-          NoFall, NoSlow, SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack
+## Modules (71)
+Combat: KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
+        Surround, AutoTrap, Reach, Hitboxes, Criticals, Velocity
+Movement: Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
+          SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack,
+          Blink, NoClip, AntiVoid, ReverseStep, InvMove
 Render: Esp, BoxEsp, Tracers, Nametags, StorageEsp, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
-Player: Scaffold, Nuker, ChestStealer, AutoEat, AutoTool, AutoArmor, FastPlace, AutoRespawn, AntiAFK
-Client: Client (HUD + theme), Panic (END key = everything off)
+Player: Scaffold, Nuker, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
+        FastPlace, AutoRespawn, AntiAFK
+Client: Client (HUD + theme), ChatLogger, Panic (END key = everything off)
 
 Every module has a "Hold Bind" setting: the keybind then only keeps it on while the key is held.
+
+## Diagnostics
+    .debug mixins            which game hooks attached (OK / MISSING)
+    .debug perf              what each module costs per tick/frame
+    .debug packets on|show   count packets in/out
+Rubberband guard: 3 server teleports within 3s turns off the movement modules (Client > Anti-Rubberband).
 
 ## Licensing
 See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in chat.
@@ -45,6 +54,7 @@ See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in 
     .config save|load <name>, .config list    module profiles
     .waypoint add|del <name>, .waypoint list  (.wp)
     .coords    send your coordinates to chat
+    .debug mixins|perf|packets
     .panic
     .help
 

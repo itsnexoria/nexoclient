@@ -33,6 +33,7 @@ public class TriggerBot extends Module {
 		}
 		if (p.getAttackStrengthScale(0.5f) < 1.0f) return;
 
+		AutoWeapon.apply(p);
 		Criticals.tryCrit(p);
 		mc.gameMode.attack(p, e);
 		p.swing(InteractionHand.MAIN_HAND);

@@ -22,9 +22,12 @@ public abstract class Module {
 	/** When on, the keybind only keeps the module enabled while the key is held. */
 	public final BoolSetting holdBind = new BoolSetting("Hold Bind", false);
 
-	private boolean enabled;
+	private volatile boolean enabled;
 	private int key = -1; // GLFW key code, -1 = unbound
 	boolean keyWasDown;
+	/** Smoothed cost in microseconds (see .debug perf). */
+	public double tickMicros;
+	public double renderMicros;
 
 	protected Module(String name, String description, Category category) {
 		this.name = name;

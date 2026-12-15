@@ -8,11 +8,11 @@ import net.nexoria.client.setting.ModeSetting;
 import net.nexoria.client.setting.NumberSetting;
 
 public class Speed extends Module {
-	private final ModeSetting mode = mode("Mode", "Strafe", "Strafe", "Bhop");
+	private final ModeSetting mode = mode("Mode", "Strafe", "Strafe", "Bhop", "LowHop");
 	private final NumberSetting multiplier = num("Multiplier", 1.6, 1.0, 4.0, 0.1);
 
 	public Speed() {
-		super("Speed", "Move faster. Bhop also hops constantly while moving.", Category.MOVEMENT);
+		super("Speed", "Move faster. Bhop/LowHop also hop constantly while moving.", Category.MOVEMENT);
 	}
 
 	@Override
@@ -31,7 +31,9 @@ public class Speed extends Module {
 		double base = 0.2873 * multiplier.get(); // vanilla sprint speed is ~0.2873 blocks/tick
 		Vec3 cur = p.getDeltaMovement();
 		double y = cur.y;
-		if (mode.is("Bhop") && p.onGround() && !p.isShiftKeyDown() && !p.isInWater()) y = 0.42;
+		boolean canHop = p.onGround() && !p.isShiftKeyDown() && !p.isInWater() && !p.isInLava();
+		if (canHop && mode.is("Bhop")) y = 0.42;
+		else if (canHop && mode.is("LowHop")) y = 0.25;
 		p.setDeltaMovement(dx / len * base, y, dz / len * base);
 	}
 }

@@ -92,6 +92,13 @@ public final class Commands {
 			case "wp":
 				waypoint(a);
 				break;
+			case "debug": {
+				String sub = a.length > 1 ? a[1].toLowerCase() : "mixins";
+				if (sub.equals("perf")) Debug.perf();
+				else if (sub.equals("packets")) Debug.packets(a.length > 2 ? a[2].toLowerCase() : "show");
+				else Debug.mixins();
+				break;
+			}
 			case "license": {
 				if (a.length < 2 || a[1].equalsIgnoreCase("status")) {
 					say(License.statusLine());
@@ -212,6 +219,7 @@ public final class Commands {
 		say(".waypoint add|del <name>, .waypoint list   (.wp)");
 		say(".coords   send your coordinates to chat");
 		say(".license <key>  /  .license status");
+		say(".debug mixins | perf | packets [on|off|show|reset]   diagnostics");
 		say(".panic   turn everything off");
 	}
 }

@@ -15,6 +15,7 @@ public class ClientModule extends Module {
 	public final BoolSetting arrayList = bool("ArrayList", true);
 	public final BoolSetting coords = bool("Coordinates", true);
 	public final BoolSetting info = bool("Ping/Speed", true);
+	public final BoolSetting antiRubberband = bool("Anti-Rubberband", true);
 	public final BoolSetting toggleMessages = bool("Toggle Messages", true);
 
 	public ClientModule() {
