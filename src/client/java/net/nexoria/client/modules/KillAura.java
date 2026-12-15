@@ -3,6 +3,7 @@ package net.nexoria.client.modules;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
@@ -39,6 +40,10 @@ public class KillAura extends Module {
 	private final NumberSetting maxTargets = num("Max Targets", 3, 2, 6, 1);
 	private final BoolSetting walls = bool("Through Walls", true);
 	private final BoolSetting cooldown = bool("Wait Cooldown", true);
+	private final ModeSetting aimAt = mode("Aim At", "Center", "Center", "Head", "Feet");
+	private final NumberSetting jitter = num("Attack Jitter (ticks)", 0, 0, 4, 1);
+	private final BoolSetting pauseInScreens = bool("Pause In Screens", true);
+	private int attackDelay;
 
 	public KillAura() {
 		super("KillAura", "Auto-attacks targets in range.", Category.COMBAT);
@@ -48,6 +53,7 @@ public class KillAura extends Module {
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		if (p.isSpectator() || !p.isAlive() || mc.gameMode == null) return;
+		if (pauseInScreens.get() && mc.screen != null) return;
 
 		Vec3 eye = p.getEyePosition();
 		Vec3 look = p.getLookAngle();
@@ -77,9 +83,13 @@ public class KillAura extends Module {
 		lastTarget = first;
 
 		if (rotate.get()) {
-			Vec3 c = first.getBoundingBox().getCenter();
+			Vec3 c = aimPoint(first);
 			if (rotSpeed.get() >= 0.99) Rotations.face(p, c);
 			else Rotations.smooth(p, c, rotSpeed.getFloat());
+		}
+		if (attackDelay > 0) {
+			attackDelay--;
+			return;
 		}
 		if (cooldown.get() && p.getAttackStrengthScale(0.5f) < 1.0f) return;
 
@@ -88,6 +98,22 @@ public class KillAura extends Module {
 		Criticals.tryCrit(p);
 		for (int i = 0; i < count; i++) mc.gameMode.attack(p, cands.get(i));
 		p.swing(InteractionHand.MAIN_HAND);
+		// small random pause between attacks so the rhythm isn't perfectly regular
+		attackDelay = jitter.getInt() > 0 ? ThreadLocalRandom.current().nextInt(jitter.getInt() + 1) : 0;
+	}
+
+	private Vec3 aimPoint(Entity e) {
+		AABB b = e.getBoundingBox();
+		Vec3 c = b.getCenter();
+		if (aimAt.is("Head")) return new Vec3(c.x, e.getEyeY(), c.z);
+		if (aimAt.is("Feet")) return new Vec3(c.x, b.minY + 0.2, c.z);
+		return c;
+	}
+
+	@Override
+	protected void onDisable() {
+		attackDelay = 0;
+		lastTarget = null;
 	}
 
 	private static double angle(Vec3 look, Vec3 eye, Entity e) {
