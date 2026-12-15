@@ -7,7 +7,7 @@ import net.nexoria.client.setting.NumberSetting;
 public class Zoom extends Module {
 	public static Zoom INSTANCE;
 
-	private final NumberSetting factor = num("Zoom", 4.0, 1.5, 10.0, 0.5);
+	private final NumberSetting factor = num("Zoom", 4.0, 1.5, 30.0, 0.5);
 
 	public Zoom() {
 		super("Zoom", "Zoom in like a spyglass. Bind it to a key and toggle.", Category.RENDER);

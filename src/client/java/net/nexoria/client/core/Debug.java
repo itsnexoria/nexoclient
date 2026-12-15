@@ -34,6 +34,8 @@ public final class Debug {
 		new Hook("Zoom: fov", GameRenderer.class, "nexo$getFov"),
 		new Hook("NoRender: vignette", Gui.class, "nexo$vignette"),
 		new Hook("Xray (vanilla renderer)", Block.class, "nexo$shouldRenderFace"),
+		new Hook("Xray (cave culling)", net.minecraft.client.renderer.SectionOcclusionGraph.class, "nexo$facesCanSeeEachother"),
+		new Hook("Xray (fluids)", net.minecraft.client.renderer.block.LiquidBlockRenderer.class, "nexo$xrayFluids"),
 		new Hook("Timer", DeltaTracker.Timer.class, "nexo$advance"),
 		new Hook("Packets: incoming", Connection.class, "nexo$onReceive"),
 		new Hook("Packets: outgoing", Connection.class, "nexo$onSend"));
@@ -62,8 +64,22 @@ public final class Debug {
 			Commands.say("\u00a77n/a     \u00a7fXray (Indigo renderer) - Indigo not present (Sodium?)");
 		}
 
+		sodiumCheck("net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext", "nexo$isFaceCulled", "Xray (Sodium faces)");
+		sodiumCheck("net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager", "nexo$noOcclusionCulling", "Xray (Sodium cave culling)");
+
 		Commands.say("\u00a7f" + ok + " hooks attached, " + bad + " missing."
 			+ (bad > 0 ? " Modules using a missing hook will do nothing - send me this list + latest.log." : ""));
+	}
+
+	/** Sodium hooks are optional: only reported when Sodium is actually installed. */
+	private static void sodiumCheck(String className, String marker, String label) {
+		try {
+			Class<?> c = Class.forName(className);
+			boolean a = attached(c, marker);
+			Commands.say((a ? "\u00a7aOK      " : "\u00a7cMISSING ") + "\u00a7f" + label);
+		} catch (Throwable t) {
+			Commands.say("\u00a77n/a     \u00a7f" + label + " - Sodium not installed");
+		}
 	}
 
 	private static boolean attached(Class<?> c, String marker) {

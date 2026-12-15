@@ -1,36 +1,33 @@
 package net.nexoria.client.modules;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
-import net.nexoria.client.core.ModuleManager;
 import net.nexoria.client.setting.BoolSetting;
 
 public class Xray extends Module {
 	public static Xray INSTANCE;
 
-	private final BoolSetting ores = bool("Ores", true);
+	private final BoolSetting coal = bool("Coal", true);
+	private final BoolSetting iron = bool("Iron", true);
+	private final BoolSetting copper = bool("Copper", true);
+	private final BoolSetting gold = bool("Gold", true);
+	private final BoolSetting redstone = bool("Redstone", true);
+	private final BoolSetting lapis = bool("Lapis", true);
+	private final BoolSetting diamond = bool("Diamond", true);
+	private final BoolSetting emerald = bool("Emerald", true);
+	private final BoolSetting netherOres = bool("Nether Ores", true);
 	private final BoolSetting debris = bool("Ancient Debris", true);
-	private final BoolSetting storage = bool("Chests/Spawners", true);
-	private final BoolSetting liquids = bool("Lava", false);
+	private final BoolSetting chests = bool("Chests", true);
+	private final BoolSetting spawners = bool("Spawners", true);
+	private final BoolSetting lava = bool("Lava", false);
+	private final BoolSetting nightVision = bool("Night Vision", true);
 
-	private static final Set<Block> STORAGE = new HashSet<>();
-
-	static {
-		STORAGE.add(Blocks.CHEST);
-		STORAGE.add(Blocks.TRAPPED_CHEST);
-		STORAGE.add(Blocks.ENDER_CHEST);
-		STORAGE.add(Blocks.BARREL);
-		STORAGE.add(Blocks.SPAWNER);
-	}
+	private boolean addedVision;
 
 	public Xray() {
 		super("Xray", "Hides almost every block so you can see ores. Toggling reloads chunks.", Category.RENDER);
@@ -41,16 +38,23 @@ public class Xray extends Module {
 		return INSTANCE != null && INSTANCE.isEnabled();
 	}
 
+	/** Called from mesher threads, keep it cheap and side-effect free. */
 	public static boolean isVisible(BlockState s) {
 		Xray x = INSTANCE;
 		if (x == null) return true;
-		if (x.ores.get() && (s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.GOLD_ORES)
-			|| s.is(BlockTags.DIAMOND_ORES) || s.is(BlockTags.REDSTONE_ORES) || s.is(BlockTags.LAPIS_ORES)
-			|| s.is(BlockTags.COPPER_ORES) || s.is(BlockTags.EMERALD_ORES)
-			|| s.is(Blocks.NETHER_QUARTZ_ORE) || s.is(Blocks.NETHER_GOLD_ORE))) return true;
+		if (x.coal.get() && s.is(BlockTags.COAL_ORES)) return true;
+		if (x.iron.get() && s.is(BlockTags.IRON_ORES)) return true;
+		if (x.copper.get() && s.is(BlockTags.COPPER_ORES)) return true;
+		if (x.gold.get() && s.is(BlockTags.GOLD_ORES)) return true;
+		if (x.redstone.get() && s.is(BlockTags.REDSTONE_ORES)) return true;
+		if (x.lapis.get() && s.is(BlockTags.LAPIS_ORES)) return true;
+		if (x.diamond.get() && s.is(BlockTags.DIAMOND_ORES)) return true;
+		if (x.emerald.get() && s.is(BlockTags.EMERALD_ORES)) return true;
+		if (x.netherOres.get() && (s.is(Blocks.NETHER_QUARTZ_ORE) || s.is(Blocks.NETHER_GOLD_ORE))) return true;
 		if (x.debris.get() && s.is(Blocks.ANCIENT_DEBRIS)) return true;
-		if (x.storage.get() && STORAGE.contains(s.getBlock())) return true;
-		return x.liquids.get() && s.is(Blocks.LAVA);
+		if (x.chests.get() && (s.is(Blocks.CHEST) || s.is(Blocks.TRAPPED_CHEST) || s.is(Blocks.ENDER_CHEST) || s.is(Blocks.BARREL))) return true;
+		if (x.spawners.get() && s.is(Blocks.SPAWNER)) return true;
+		return x.lava.get() && s.is(Blocks.LAVA);
 	}
 
 	@Override
@@ -61,19 +65,28 @@ public class Xray extends Module {
 	@Override
 	protected void onDisable() {
 		reload();
-		Module fb = ModuleManager.get("Fullbright");
-		if (mc.player != null && (fb == null || !fb.isEnabled())) mc.player.removeEffect(MobEffects.NIGHT_VISION);
+		if (addedVision && mc.player != null) mc.player.removeEffect(MobEffects.NIGHT_VISION);
+		addedVision = false;
 	}
 
 	@Override
 	public void onTick() {
-		// Xray is useless in the dark, so keep night vision on while it's active.
+		// Ores in a dark cave are hard to see, so keep night vision on while Xray is active.
+		if (!nightVision.get()) {
+			if (addedVision) {
+				mc.player.removeEffect(MobEffects.NIGHT_VISION);
+				addedVision = false;
+			}
+			return;
+		}
 		MobEffectInstance cur = mc.player.getEffect(MobEffects.NIGHT_VISION);
-		if (cur == null || cur.getDuration() < 400) {
+		if (cur == null || (addedVision && cur.getDuration() < 400)) {
 			mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100000, 0, false, false));
+			addedVision = true;
 		}
 	}
 
+	/** Re-mesh everything. Settings changes only apply after a reload, so toggling Xray off and on refreshes it. */
 	private void reload() {
 		if (mc.levelRenderer != null) mc.levelRenderer.allChanged();
 	}

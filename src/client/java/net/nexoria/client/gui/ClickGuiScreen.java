@@ -17,6 +17,7 @@ import net.nexoria.client.core.Config;
 import net.nexoria.client.core.License;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.ModuleManager;
+import net.nexoria.client.core.Tips;
 import net.nexoria.client.modules.ClientModule;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.ModeSetting;
@@ -58,6 +59,11 @@ public class ClickGuiScreen extends Screen {
 	private boolean firstFrame = true;
 	private boolean shiftReleased;
 	private boolean consumed;
+
+	// tooltip for whatever row the mouse is on (drawn last, on top of everything)
+	private String tipText;
+	private Object tipOwner, lastTipOwner;
+	private long tipSince;
 	private final boolean[] keyState = new boolean[GLFW.GLFW_KEY_LAST + 1];
 
 	private Module listening;
@@ -133,6 +139,8 @@ public class ClickGuiScreen extends Screen {
 		rightWas = right;
 		midWas = mid;
 		consumed = false;
+		tipText = null;
+		tipOwner = null;
 
 		if (!left) {
 			if (dragging != null) {
@@ -205,6 +213,7 @@ public class ClickGuiScreen extends Screen {
 		drawMiddle(g, font, mx, my, list, acc);
 		drawRight(g, font, mx, my, acc, acc2);
 		drawFooter(g, font, acc);
+		drawTip(g, font, mx, my, acc);
 
 		// ---- slider drag ----
 		if (dragging != null && left && dragW > 0) {
@@ -388,13 +397,19 @@ public class ClickGuiScreen extends Screen {
 		Module m = selected;
 		if (m == null) return;
 
-		if (af > 0.08f) Draw.scaledText(g, font, m.name, rx, y0 + 10, 1.4f, c(0xFFFFFFFF));
+		// shrink long module names instead of letting them run over the edge of the pane
+		float titleScale = Math.min(1.4f, rw / (float) Math.max(1, font.width(m.name)));
+		if (af > 0.08f) Draw.scaledText(g, font, m.name, rx, y0 + 10, titleScale, c(0xFFFFFFFF));
 		text(g, font, fit(font, m, rw), rx, y0 + 28, 0xFF8E8EA8);
 
 		// enabled row
 		int ey = y0 + 44;
 		boolean eh = !consumed && inside(mx, my, rx, ey, rw, 22);
 		Draw.round(g, rx, ey, rw, 22, 4, c(eh ? 0x2CFFFFFF : 0x1CFFFFFF));
+		if (eh) {
+			tipText = "Turns this module on or off.";
+			tipOwner = "enabled";
+		}
 		text(g, font, "Enabled", rx + 8, ey + 7, 0xFFE4E4F4);
 		drawSwitch(g, rx + rw - 30, ey + 6, smooth(m, m.isEnabled() ? 1f : 0f), acc);
 		if (eh && leftClick) {
@@ -406,6 +421,10 @@ public class ClickGuiScreen extends Screen {
 		int ky = y0 + 70;
 		boolean kh = !consumed && inside(mx, my, rx, ky, rw, 22);
 		Draw.round(g, rx, ky, rw, 22, 4, c(kh ? 0x2CFFFFFF : 0x1CFFFFFF));
+		if (kh) {
+			tipText = "Click, then press a key to bind this module. Right-click clears the bind.";
+			tipOwner = "bind";
+		}
 		text(g, font, "Keybind", rx + 8, ky + 7, 0xFFE4E4F4);
 		String kn = listening == m ? "press a key..." : (m.getKey() >= 0 ? keyName(m.getKey()) : "NONE");
 		int kw = font.width(kn) + 12;
@@ -458,7 +477,11 @@ public class ClickGuiScreen extends Screen {
 
 	private void drawSetting(GuiGraphics g, Font font, Setting s, int rx, int y, int rw, int h, int mx, int my, int clipTop, int clipBottom, int acc, int acc2) {
 		boolean hover = !consumed && my >= clipTop && my < clipBottom && inside(mx, my, rx, y, rw, h - 2);
-		if (hover) Draw.round(g, rx, y, rw, h - 2, 4, c(0x18FFFFFF));
+		if (hover) {
+			Draw.round(g, rx, y, rw, h - 2, 4, c(0x18FFFFFF));
+			tipText = Tips.get(selected, s);
+			tipOwner = s;
+		}
 		int lx = rx + 8;
 		int re = rx + rw - 8;
 
@@ -508,20 +531,91 @@ public class ClickGuiScreen extends Screen {
 
 	// ------------------------------------------------------------------ footer + helpers
 
+	private static final String[] HINTS = {
+		"Click: select   Switch / RMB: toggle   MMB: bind   Wheel: scroll   Type: search",
+		"Click: select   RMB: toggle   MMB: bind   Type: search",
+		"RMB: toggle   MMB: bind",
+		"RMB: toggle"
+	};
+
 	private void drawFooter(GuiGraphics g, Font font, int acc) {
 		int fy = y0 + H - FOOT + 2;
 		g.fill(x0 + 8, y0 + H - FOOT - 2, x0 + W - 8, y0 + H - FOOT - 1, c(0x1CFFFFFF));
-		text(g, font, "Click: select   Switch / RMB: toggle   MMB: bind   Wheel: scroll   Type: search", midX + PAD, fy + 2, 0xFF6E6E8A);
 
+		// right side first (module count or licence warning), then fit the key hints into what is left
 		int active = 0;
 		for (Module m : ModuleManager.MODULES) if (m.isEnabled()) active++;
+		String right;
+		int rightColor;
 		if (License.enabled() && !License.isValid()) {
-			String warn = "Unlicensed - type .license <key> in chat";
-			text(g, font, warn, x0 + W - font.width(warn) - 10, fy + 2, 0xFFFF5566);
+			right = "Unlicensed: .license <key>";
+			rightColor = 0xFFFF5566;
 		} else {
-			String cnt = active + " on";
-			text(g, font, cnt, x0 + W - font.width(cnt) - 10, fy + 2, acc);
+			right = active + " on";
+			rightColor = acc;
 		}
+		int rightW = font.width(right);
+		int rightX0 = x0 + W - rightW - 10;
+		text(g, font, right, rightX0, fy + 2, rightColor);
+
+		int avail = rightX0 - 12 - (midX + PAD);
+		for (String h : HINTS) {
+			if (font.width(h) <= avail) {
+				text(g, font, h, midX + PAD, fy + 2, 0xFF6E6E8A);
+				break;
+			}
+		}
+	}
+
+	/** Word-wrapped tooltip box next to the cursor; appears after the mouse rests on a row for a moment. */
+	private void drawTip(GuiGraphics g, Font font, int mx, int my, int acc) {
+		if (tipText == null || tipOwner == null) {
+			lastTipOwner = null;
+			return;
+		}
+		long now = System.currentTimeMillis();
+		if (tipOwner != lastTipOwner) {
+			lastTipOwner = tipOwner;
+			tipSince = now;
+		}
+		if (now - tipSince < 300) return;
+
+		int maxW = Math.max(80, Math.min(170, this.width - 24));
+		java.util.List<String> lines = wrap(font, tipText, maxW);
+		int w = 0;
+		for (String l : lines) w = Math.max(w, font.width(l));
+		int h = lines.size() * 10 + 8;
+		int bw = w + 12;
+		int bx = mx + 12;
+		int by = my + 12;
+		if (bx + bw > this.width - 4) bx = mx - bw - 8;
+		if (by + h > this.height - 4) by = this.height - 4 - h;
+		bx = Math.max(4, bx);
+		by = Math.max(4, by);
+
+		Draw.round(g, bx - 1, by - 1, bw + 2, h + 2, 4, c(Theme.withAlpha(acc, 0x90)));
+		Draw.round(g, bx, by, bw, h, 4, c(0xF2101018));
+		int ty = by + 4;
+		for (String l : lines) {
+			text(g, font, l, bx + 6, ty, 0xFFE4E4F4);
+			ty += 10;
+		}
+	}
+
+	private static java.util.List<String> wrap(Font font, String s, int maxW) {
+		java.util.List<String> out = new java.util.ArrayList<>();
+		StringBuilder line = new StringBuilder();
+		for (String word : s.split(" ")) {
+			String trial = line.length() == 0 ? word : line + " " + word;
+			if (line.length() > 0 && font.width(trial) > maxW) {
+				out.add(line.toString());
+				line = new StringBuilder(word);
+			} else {
+				line = new StringBuilder(trial);
+			}
+		}
+		if (line.length() > 0) out.add(line.toString());
+		return out;
 	}
 
 	private void drawSwitch(GuiGraphics g, int x, int y, float t, int acc) {

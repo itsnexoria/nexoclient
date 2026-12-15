@@ -11,9 +11,13 @@
 		"GameRendererMixin",
 		"GuiMixin",
 		"IndigoBlockRenderInfoMixin",
+		"LiquidBlockRendererMixin",
 		"LocalPlayerMixin",
 		"MinecraftMixin",
-		"MinecraftAccessor"
+		"MinecraftAccessor",
+		"SectionOcclusionGraphMixin",
+		"SodiumBlockRenderContextMixin",
+		"SodiumRenderSectionManagerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 0
