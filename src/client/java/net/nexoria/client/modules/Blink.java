@@ -40,6 +40,14 @@ public class Blink extends Module implements PacketListener {
 		queue.clear();
 	}
 
+	/** Held packets belong to the old world/server: never replay them on a new connection. */
+	@Override
+	public void onWorldLeave() {
+		queue.clear();
+		ticks = 0;
+		if (isEnabled()) setEnabled(false);
+	}
+
 	@Override
 	protected void onDisable() {
 		Packet<?> p;

@@ -60,7 +60,21 @@ public class AutoTrap extends Module {
 		}
 		if (top.get() && placed < perTick.getInt()) {
 			BlockPos lid = base.above(2);
-			if (Placer.inReach(lid, range.get()) && Placer.place(lid, slot)) placed++;
+			if (Placer.inReach(lid, range.get()) && mc.level.getBlockState(lid).canBeReplaced()) {
+				if (Placer.place(lid, slot)) {
+					placed++;
+				} else {
+					// In open air the lid has nothing to click on (the walls only reach head height), so first put a
+					// support block on top of one wall; the lid attaches to it on a following tick.
+					for (int[] d : SIDES) {
+						BlockPos support = base.offset(d[0], 2, d[1]);
+						if (Placer.inReach(support, range.get()) && Placer.place(support, slot)) {
+							placed++;
+							break;
+						}
+					}
+				}
+			}
 		}
 	}
 }

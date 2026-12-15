@@ -56,6 +56,27 @@ public class AutoPot extends Module {
 		}
 	}
 
+	@Override
+	protected void onDisable() {
+		resetState();
+	}
+
+	@Override
+	public void onWorldLeave() {
+		restoreSlot = -1;
+		wait = 0;
+	}
+
+	/** If we're turned off between throwing and restoring, put the hotbar slot and pitch back. */
+	private void resetState() {
+		if (restoreSlot >= 0 && mc.player != null) {
+			mc.player.getInventory().setSelectedSlot(restoreSlot);
+			mc.player.setXRot(restorePitch);
+		}
+		restoreSlot = -1;
+		wait = 0;
+	}
+
 	private static boolean isHealingSplash(ItemStack st) {
 		if (!st.is(Items.SPLASH_POTION)) return false;
 		PotionContents pc = st.get(DataComponents.POTION_CONTENTS);

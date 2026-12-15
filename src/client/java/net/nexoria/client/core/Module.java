@@ -94,6 +94,9 @@ public abstract class Module {
 		return s;
 	}
 
+	/** Called when the player disconnects / leaves the world. Drop any per-session state here (queued packets, timers...). */
+	public void onWorldLeave() {}
+
 	protected void onEnable() {}
 
 	protected void onDisable() {}

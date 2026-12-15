@@ -69,8 +69,15 @@ public class AutoArmor extends Module {
 		if (st.isEmpty()) return null;
 		Equippable eq = st.get(DataComponents.EQUIPPABLE);
 		if (eq == null) return null;
+		if (!isArmorPiece(st)) return null; // carved pumpkins and mob heads are "equippable" too, but you don't want them auto-worn
 		EquipmentSlot s = eq.slot();
 		return (s == EquipmentSlot.HEAD || s == EquipmentSlot.CHEST || s == EquipmentSlot.LEGS || s == EquipmentSlot.FEET) ? s : null;
+	}
+
+	private static boolean isArmorPiece(ItemStack st) {
+		String id = BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
+		return id.equals("elytra") || id.endsWith("_helmet") || id.endsWith("_chestplate")
+			|| id.endsWith("_leggings") || id.endsWith("_boots");
 	}
 
 	private static int score(ItemStack st) {

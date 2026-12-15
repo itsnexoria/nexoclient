@@ -1,6 +1,6 @@
 # Nexo Client (Fabric 1.21.11)
 
-Utility client for CheatSMP. Client-only Fabric mod, no mixins (so it's easy to maintain).
+Utility client for CheatSMP. Client-only Fabric mod. A small set of mixins hooks the game (check them with `.debug mixins`); everything else is plain Fabric API.
 
 ## Build
 Needs JDK 21.

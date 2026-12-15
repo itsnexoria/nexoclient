@@ -127,14 +127,13 @@ public final class License {
 				tier = o.has("tier") && !o.get("tier").isJsonNull() ? o.get("tier").getAsString() : "";
 				expires = o.has("expires") && !o.get("expires").isJsonNull() ? o.get("expires").getAsLong() : 0;
 				status = ok ? "ok" : reasonText(o.has("reason") ? o.get("reason").getAsString() : "?");
-				if (ok) {
-					lastOk = System.currentTimeMillis();
-					Config.save();
-				}
+				if (ok) lastOk = System.currentTimeMillis();
 
 				String latest = o.has("latestVersion") && !o.get("latestVersion").isJsonNull() ? o.get("latestVersion").getAsString() : "";
 				Minecraft mc = Minecraft.getInstance();
 				mc.execute(() -> {
+					// Config.save() reads module/friend/waypoint state, so it must run on the client thread, not this HTTP thread
+					if (ok) Config.save();
 					if (ok != was) {
 						Notifications.push(ok ? "License valid" : "License: " + status, ok ? 0xFF55FF88 : 0xFFFF5566);
 					}

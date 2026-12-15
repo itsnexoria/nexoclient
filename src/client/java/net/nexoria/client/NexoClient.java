@@ -45,6 +45,7 @@ public class NexoClient implements ClientModInitializer {
 				ClientPlayNetworking.send(new HelloPayload(License.getKey(), License.version()));
 			}
 		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ModuleManager.onDisconnect());
 		License.check();
 		ClientSendMessageEvents.ALLOW_CHAT.register(Commands::allowChat);
 

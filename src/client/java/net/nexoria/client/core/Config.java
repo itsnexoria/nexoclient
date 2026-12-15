@@ -3,8 +3,10 @@ package net.nexoria.client.core;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -48,7 +50,7 @@ public final class Config {
 		} catch (Exception e) {
 			ModuleManager.LOGGER.error("Could not load config - keeping a backup and starting fresh", e);
 			try {
-				Files.copy(p, p.resolveSibling("nexoclient.json.bak"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+				Files.copy(p, p.resolveSibling("nexoclient.json.bak"), StandardCopyOption.REPLACE_EXISTING);
 			} catch (IOException ignored) {
 				// nothing else we can do
 			}
@@ -161,62 +163,97 @@ public final class Config {
 
 	private static void apply(JsonObject root, boolean fireToggles, boolean extras) {
 		Migrations.run(root);
+		// Every section is applied on its own, so one malformed entry can't throw away the rest of the config
+		// (the next save would then overwrite the user's file with defaults).
 		if (extras) {
-			if (root.has("_license")) {
-				JsonObject lo = root.getAsJsonObject("_license");
-				License.loadFromConfig(lo.has("key") ? lo.get("key").getAsString() : "", lo.has("lastOk") ? lo.get("lastOk").getAsLong() : 0L);
-			}
-			if (root.has("_friends")) {
-				List<String> names = new ArrayList<>();
-				for (JsonElement e : root.getAsJsonArray("_friends")) names.add(e.getAsString());
-				Friends.loadRaw(names);
-			}
-			if (root.has("_waypoints")) {
-				List<Waypoints.Point> pts = new ArrayList<>();
-				for (JsonElement e : root.getAsJsonArray("_waypoints")) {
-					JsonObject o = e.getAsJsonObject();
-					pts.add(new Waypoints.Point(o.get("name").getAsString(), o.get("x").getAsDouble(),
-						o.get("y").getAsDouble(), o.get("z").getAsDouble(), o.get("dim").getAsString()));
+			section("license", () -> {
+				if (root.has("_license")) {
+					JsonObject lo = root.getAsJsonObject("_license");
+					License.loadFromConfig(lo.has("key") ? lo.get("key").getAsString() : "", lo.has("lastOk") ? lo.get("lastOk").getAsLong() : 0L);
 				}
-				Waypoints.loadRaw(pts);
-			}
-			if (root.has("_gui")) {
-				JsonObject go = root.getAsJsonObject("_gui");
-				for (Category c : Category.values()) {
-					if (!go.has(c.name())) continue;
-					JsonObject po = go.getAsJsonObject(c.name());
-					GuiState.Panel st = GuiState.get(c);
-					if (po.has("x")) st.x = po.get("x").getAsInt();
-					if (po.has("y")) st.y = po.get("y").getAsInt();
-					if (po.has("collapsed")) {
-						st.collapsed = po.get("collapsed").getAsBoolean();
-						st.anim = st.collapsed ? 0f : 1f;
+			});
+			section("friends", () -> {
+				if (root.has("_friends")) {
+					List<String> names = new ArrayList<>();
+					for (JsonElement e : root.getAsJsonArray("_friends")) names.add(e.getAsString());
+					Friends.loadRaw(names);
+				}
+			});
+			section("waypoints", () -> {
+				if (root.has("_waypoints")) {
+					List<Waypoints.Point> pts = new ArrayList<>();
+					for (JsonElement e : root.getAsJsonArray("_waypoints")) {
+						try {
+							JsonObject o = e.getAsJsonObject();
+							pts.add(new Waypoints.Point(o.get("name").getAsString(), o.get("x").getAsDouble(),
+								o.get("y").getAsDouble(), o.get("z").getAsDouble(), o.get("dim").getAsString()));
+						} catch (RuntimeException bad) {
+							ModuleManager.LOGGER.warn("Skipping a broken waypoint in the config", bad);
+						}
+					}
+					Waypoints.loadRaw(pts);
+				}
+			});
+			section("gui", () -> {
+				if (root.has("_gui")) {
+					JsonObject go = root.getAsJsonObject("_gui");
+					for (Category c : Category.values()) {
+						if (!go.has(c.name())) continue;
+						JsonObject po = go.getAsJsonObject(c.name());
+						GuiState.Panel st = GuiState.get(c);
+						if (po.has("x")) st.x = po.get("x").getAsInt();
+						if (po.has("y")) st.y = po.get("y").getAsInt();
+						if (po.has("collapsed")) {
+							st.collapsed = po.get("collapsed").getAsBoolean();
+							st.anim = st.collapsed ? 0f : 1f;
+						}
 					}
 				}
-			}
+			});
 		}
 
 		for (Module m : ModuleManager.MODULES) {
-			if (!root.has(m.name)) continue;
-			JsonObject o = root.getAsJsonObject(m.name);
-			if (o.has("key")) m.setKey(o.get("key").getAsInt());
-			if (o.has("settings")) {
-				JsonObject so = o.getAsJsonObject("settings");
-				for (Setting s : m.settings) {
-					if (so.has(s.name)) s.fromJson(so.get(s.name));
-				}
-			}
-			if (o.has("enabled")) {
-				boolean en = o.get("enabled").getAsBoolean();
-				if (fireToggles) m.setEnabled(en);
-				else m.loadState(en);
-			}
+			section("module " + m.name, () -> applyModule(root, m, fireToggles));
 		}
 	}
 
+	private static void applyModule(JsonObject root, Module m, boolean fireToggles) {
+		if (!root.has(m.name)) return;
+		JsonObject o = root.getAsJsonObject(m.name);
+		if (o.has("key")) m.setKey(o.get("key").getAsInt());
+		if (o.has("settings")) {
+			JsonObject so = o.getAsJsonObject("settings");
+			for (Setting s : m.settings) {
+				if (so.has(s.name)) s.fromJson(so.get(s.name));
+			}
+		}
+		if (o.has("enabled")) {
+			boolean en = o.get("enabled").getAsBoolean();
+			if (fireToggles) m.setEnabled(en);
+			else m.loadState(en);
+		}
+	}
+
+	private static void section(String what, Runnable r) {
+		try {
+			r.run();
+		} catch (RuntimeException e) {
+			ModuleManager.LOGGER.warn("Config: could not read {} - using defaults for it", what, e);
+		}
+	}
+
+	/** Writes to a temp file first, then moves it over the real one, so a crash mid-write can't leave a half-written config. */
 	private static boolean write(Path p, JsonObject root) {
-		try (Writer w = Files.newBufferedWriter(p)) {
-			GSON.toJson(root, w);
+		Path tmp = p.resolveSibling(p.getFileName() + ".tmp");
+		try {
+			try (Writer w = Files.newBufferedWriter(tmp)) {
+				GSON.toJson(root, w);
+			}
+			try {
+				Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
+			}
 			return true;
 		} catch (IOException e) {
 			ModuleManager.LOGGER.error("Could not save config", e);

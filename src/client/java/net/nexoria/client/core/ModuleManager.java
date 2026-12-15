@@ -191,6 +191,17 @@ public final class ModuleManager {
 		return out;
 	}
 
+	/** Fired when the connection closes: lets modules throw away state that belongs to the old world/server. */
+	public static void onDisconnect() {
+		for (Module m : MODULES) {
+			try {
+				m.onWorldLeave();
+			} catch (Throwable t) {
+				LOGGER.error("Module {} failed in onWorldLeave", m.name, t);
+			}
+		}
+	}
+
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null) return;
