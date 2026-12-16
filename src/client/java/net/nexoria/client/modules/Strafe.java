@@ -4,11 +4,17 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
+import net.nexoria.client.core.Move;
+import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.NumberSetting;
 
-/** Full air control: change direction mid-air while keeping your speed. */
 public class Strafe extends Module {
-	private final NumberSetting minSpeed = num("Min Speed", 0.24, 0.1, 0.6, 0.02);
+	private final NumberSetting minSpeed = num("Min Speed", 0.24, 0.05, 2.0, 0.02);
+	private final NumberSetting maxSpeed = num("Max Speed", 1.0, 0.2, 3.0, 0.05);
+	private final NumberSetting control = num("Air Control %", 100, 10, 100, 5);
+	private final BoolSetting groundToo = bool("Also On Ground", false);
+	private final BoolSetting liquids = bool("Work In Liquids", false);
+	private final BoolSetting needForward = bool("Only When Moving Forward", false);
 
 	public Strafe() {
 		super("Strafe", "Steer freely in the air without losing speed.", Category.MOVEMENT);
@@ -17,20 +23,19 @@ public class Strafe extends Module {
 	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
-		if (p.onGround() || p.isInWater() || p.isInLava() || p.onClimbable() || p.isFallFlying()) return;
+		if (p.onClimbable() || p.isFallFlying()) return;
+		if (p.onGround() && !groundToo.get()) return;
+		if (!liquids.get() && (p.isInWater() || p.isInLava())) return;
+		if (needForward.get() && !mc.options.keyUp.isDown()) return;
 
-		double fwd = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
-		double str = (mc.options.keyRight.isDown() ? 1 : 0) - (mc.options.keyLeft.isDown() ? 1 : 0);
-		if (fwd == 0 && str == 0) return;
-
-		double yaw = Math.toRadians(p.getYRot());
-		double dx = fwd * -Math.sin(yaw) + str * -Math.cos(yaw);
-		double dz = fwd * Math.cos(yaw) + str * -Math.sin(yaw);
-		double len = Math.sqrt(dx * dx + dz * dz);
-		if (len == 0) return;
+		double[] d = Move.direction(p);
+		if (d == null) return;
 
 		Vec3 v = p.getDeltaMovement();
-		double speed = Math.max(minSpeed.get(), Math.sqrt(v.x * v.x + v.z * v.z));
-		p.setDeltaMovement(dx / len * speed, v.y, dz / len * speed);
+		double speed = Math.min(maxSpeed.get(), Math.max(minSpeed.get(), Move.horizontalSpeed(p)));
+		double k = control.get() / 100.0; // below 100 you keep some of your old momentum, like a real air strafe
+		double nx = v.x + (d[0] * speed - v.x) * k;
+		double nz = v.z + (d[1] * speed - v.z) * k;
+		p.setDeltaMovement(nx, v.y, nz);
 	}
 }

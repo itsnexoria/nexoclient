@@ -10,11 +10,17 @@ import net.nexoria.client.core.Placer;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.NumberSetting;
 
-/** Places blocks on the four sides of your feet (obsidian by default). */
 public class Surround extends Module {
 	private final BoolSetting obsidianOnly = bool("Obsidian Only", true);
-	private final NumberSetting perTick = num("Blocks/Tick", 2, 1, 4, 1);
+	private final NumberSetting perTick = num("Blocks/Tick", 2, 1, 8, 1);
+	private final NumberSetting layers = num("Layers", 1, 1, 2, 1);
+	private final BoolSetting diagonals = bool("Diagonals", false);
+	private final BoolSetting floor = bool("Floor", false);
+	private final NumberSetting delay = num("Delay (ticks)", 0, 0, 10, 1);
+	private final BoolSetting disableWhenDone = bool("Disable When Done", false);
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+	private static final int[][] CORNERS = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+	private int wait;
 
 	public Surround() {
 		super("Surround", "Surrounds your feet with blocks to block crystal damage.", Category.COMBAT);
@@ -24,6 +30,10 @@ public class Surround extends Module {
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		if (mc.screen != null || !p.onGround()) return;
+		if (wait > 0) {
+			wait--;
+			return;
+		}
 
 		int slot = obsidianOnly.get()
 			? Placer.findHotbar(s -> s.is(Items.OBSIDIAN))
@@ -32,10 +42,27 @@ public class Surround extends Module {
 
 		BlockPos feet = p.blockPosition();
 		int placed = 0;
-		for (int[] d : SIDES) {
-			if (placed >= perTick.getInt()) break;
-			BlockPos pos = feet.offset(d[0], 0, d[1]);
-			if (Placer.place(pos, slot)) placed++;
+		boolean anyMissing = false;
+		if (floor.get()) {
+			BlockPos under = feet.below();
+			if (mc.level.getBlockState(under).canBeReplaced()) {
+				anyMissing = true;
+				if (placed < perTick.getInt() && Placer.place(under, slot)) placed++;
+			}
 		}
+		for (int y = 0; y < layers.getInt(); y++) {
+			for (int[] d : SIDES) placed += tryPlace(feet.offset(d[0], y, d[1]), slot, placed);
+			if (diagonals.get()) for (int[] d : CORNERS) placed += tryPlace(feet.offset(d[0], y, d[1]), slot, placed);
+		}
+		for (int y = 0; y < layers.getInt(); y++) {
+			for (int[] d : SIDES) if (mc.level.getBlockState(feet.offset(d[0], y, d[1])).canBeReplaced()) anyMissing = true;
+		}
+		if (placed > 0) wait = delay.getInt();
+		if (!anyMissing && disableWhenDone.get()) setEnabled(false);
+	}
+
+	private int tryPlace(BlockPos pos, int slot, int alreadyPlaced) {
+		if (alreadyPlaced >= perTick.getInt()) return 0;
+		return Placer.place(pos, slot) ? 1 : 0;
 	}
 }

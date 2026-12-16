@@ -34,11 +34,11 @@ public class AutoCrystal extends Module {
 	private final BoolSetting place = bool("Place", true);
 	private final BoolSetting breakB = bool("Break", true);
 	private final BoolSetting autoSwitch = bool("Auto Switch", true);
-	private final NumberSetting delay = num("Delay (ticks)", 2, 0, 10, 1);
-	private final NumberSetting range = num("Range", 4.5, 2.0, 6.0, 0.5);
-	private final NumberSetting targetRange = num("Target Range", 8, 3, 12, 1);
-	private final NumberSetting minDamage = num("Min Damage", 5, 1, 20, 1);
-	private final NumberSetting maxSelf = num("Max Self Damage", 6, 1, 20, 1);
+	private final NumberSetting delay = num("Delay (ticks)", 2, 0, 20, 1);
+	private final NumberSetting range = num("Range", 4.5, 2.0, 8.0, 0.5);
+	private final NumberSetting targetRange = num("Target Range", 8, 3, 20, 1);
+	private final NumberSetting minDamage = num("Min Damage", 5, 1, 40, 1);
+	private final NumberSetting maxSelf = num("Max Self Damage", 6, 1, 40, 1);
 	private final NumberSetting minHealth = num("Min Health", 10, 0, 20, 1);
 	private int timer;
 

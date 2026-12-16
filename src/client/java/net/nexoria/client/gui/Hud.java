@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -16,6 +18,8 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+import net.nexoria.client.core.Category;
 import net.nexoria.client.NexoClient;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Renderable;
@@ -23,6 +27,7 @@ import net.nexoria.client.core.ModuleManager;
 import net.nexoria.client.modules.ClientModule;
 
 public final class Hud {
+	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
 	private static final Map<Module, Float> ANIM = new HashMap<>();
 
 	private Hud() {}
@@ -96,10 +101,18 @@ public final class Hud {
 			String ping = pi == null ? "--" : pi.getLatency() + "ms";
 			lines.add(String.format("Ping %s    %.1f b/s", ping, bps));
 		}
+		if (cm.otherDim.get()) {
+			boolean nether = mc.level.dimension() == Level.NETHER;
+			double k = nether ? 8.0 : 1.0 / 8.0;
+			lines.add(String.format("%s  %.0f  %.0f", nether ? "Overworld" : "Nether", p.getX() * k, p.getZ() * k));
+		}
+		if (cm.fps.get()) lines.add("FPS  " + mc.getFps());
+		if (cm.clock.get()) lines.add(LocalTime.now().format(CLOCK));
+		int panelColor = (Math.round(255 * cm.hudOpacity.getInt() / 100f) << 24) | 0x101018;
 		for (String s : lines) {
 			int w = font.width(s) + 12;
 			int h = lh + 5;
-			Draw.round(g, 5, y, w, h, 4, 0x90101018);
+			Draw.round(g, 5, y, w, h, 4, panelColor);
 			Draw.round(g, 5, y + 3, 2, h - 6, 1, acc);
 			g.drawString(font, s, 11, y + 3, 0xFFC8C8DC, true);
 			y += h + 2;
@@ -114,13 +127,15 @@ public final class Hud {
 		List<Module> shown = new ArrayList<>();
 		for (Module m : ModuleManager.MODULES) {
 			if (m instanceof ClientModule) continue;
+			if (ClientModule.INSTANCE != null && ClientModule.INSTANCE.hideRender.get() && m.category == Category.RENDER) continue;
 			float cur = ANIM.getOrDefault(m, 0f);
 			cur += ((m.isEnabled() ? 1f : 0f) - cur) * 0.2f;
 			if (!m.isEnabled() && cur < 0.02f) cur = 0f;
 			ANIM.put(m, cur);
 			if (cur > 0f) shown.add(m);
 		}
-		shown.sort(Comparator.comparingInt((Module m) -> font.width(m.name)).reversed());
+		if (ClientModule.INSTANCE != null && ClientModule.INSTANCE.listSort.is("Alphabetical")) shown.sort(Comparator.comparing((Module m) -> m.name));
+		else shown.sort(Comparator.comparingInt((Module m) -> font.width(m.name)).reversed());
 
 		int screenW = mc.getWindow().getGuiScaledWidth();
 		int rowH = lh + 4;

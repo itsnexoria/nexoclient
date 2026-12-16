@@ -9,12 +9,18 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.equipment.Equippable;
 import net.nexoria.client.core.Category;
+import net.nexoria.client.core.Humanize;
 import net.nexoria.client.core.Module;
+import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.NumberSetting;
 
 /** Equips the best armor from your inventory (netherite > diamond > iron > ...). */
 public class AutoArmor extends Module {
-	private final NumberSetting delay = num("Delay (ticks)", 3, 0, 20, 1);
+	private final NumberSetting delay = num("Delay (ticks)", 3, 0, 40, 1);
+	private final NumberSetting delayJitter = num("Delay Jitter (ticks)", 0, 0, 10, 1);
+	private final BoolSetting preferElytra = bool("Prefer Elytra", false);
+	private final NumberSetting minDurability = num("Ignore Pieces Below % Durability", 0, 0, 90, 5);
+	private final BoolSetting pauseCombat = bool("Pause In Combat", false);
 	private int timer;
 
 	public AutoArmor() {
@@ -30,6 +36,7 @@ public class AutoArmor extends Module {
 			return;
 		}
 		if (p.containerMenu != p.inventoryMenu) return;
+		if (pauseCombat.get() && KillAura.lastTarget != null) return;
 
 		Inventory inv = p.getInventory();
 		EquipmentSlot[] order = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -55,7 +62,7 @@ public class AutoArmor extends Module {
 			int invMenuSlot = bestInv < 9 ? bestInv + 36 : bestInv;
 			if (hasOld) click(armorMenuSlot);
 			click(invMenuSlot);
-			timer = delay.getInt();
+			timer = delay.getInt() + (delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0);
 			return;
 		}
 	}
@@ -80,10 +87,12 @@ public class AutoArmor extends Module {
 			|| id.endsWith("_leggings") || id.endsWith("_boots");
 	}
 
-	private static int score(ItemStack st) {
+	private int score(ItemStack st) {
 		if (st.isEmpty()) return 0;
 		String id = BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
-		if (id.contains("elytra")) return 1; // keep a chestplate over elytra unless the slot is empty
+		if (minDurability.getInt() > 0 && st.isDamageableItem()
+			&& 100 * (st.getMaxDamage() - st.getDamageValue()) / Math.max(1, st.getMaxDamage()) < minDurability.getInt()) return 0;
+		if (id.contains("elytra")) return preferElytra.get() ? 200 : 1; // otherwise keep a chestplate over elytra unless the slot is empty
 		int base;
 		if (id.contains("netherite")) base = 70;
 		else if (id.contains("diamond")) base = 60;

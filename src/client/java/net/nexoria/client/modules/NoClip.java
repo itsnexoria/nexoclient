@@ -3,13 +3,16 @@ package net.nexoria.client.modules;
 import net.minecraft.client.player.LocalPlayer;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
+import net.nexoria.client.core.Move;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.NumberSetting;
 
-/** Walk/fly through blocks. Most servers will rubber-band this. */
 public class NoClip extends Module {
 	private final BoolSetting fly = bool("Fly", true);
-	private final NumberSetting speed = num("Speed", 0.6, 0.1, 3.0, 0.1);
+	private final NumberSetting speed = num("Speed", 0.6, 0.1, 5.0, 0.1);
+	private final NumberSetting vSpeed = num("Vertical Speed", 0.6, 0.1, 5.0, 0.1);
+	private final BoolSetting resetFall = bool("Reset Fall Distance", true);
+	private final BoolSetting stopOnDisable = bool("Stop Motion On Disable", true);
 
 	public NoClip() {
 		super("NoClip", "Move through blocks (Space/Shift = up/down).", Category.MOVEMENT);
@@ -19,27 +22,23 @@ public class NoClip extends Module {
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		p.noPhysics = true;
+		if (resetFall.get()) p.fallDistance = 0;
 		if (!fly.get()) return;
 
 		double s = speed.get();
-		double yaw = Math.toRadians(p.getYRot());
-		double fwd = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
-		double str = (mc.options.keyRight.isDown() ? 1 : 0) - (mc.options.keyLeft.isDown() ? 1 : 0);
-		double dx = fwd * -Math.sin(yaw) + str * -Math.cos(yaw);
-		double dz = fwd * Math.cos(yaw) + str * -Math.sin(yaw);
-		double len = Math.sqrt(dx * dx + dz * dz);
-		if (len > 0) {
-			dx = dx / len * s;
-			dz = dz / len * s;
-		}
+		double[] d = Move.direction(p);
+		double dx = d == null ? 0 : d[0] * s;
+		double dz = d == null ? 0 : d[1] * s;
 		double dy = 0;
-		if (mc.options.keyJump.isDown()) dy += s;
-		if (mc.options.keyShift.isDown()) dy -= s;
+		if (mc.options.keyJump.isDown()) dy += vSpeed.get();
+		if (mc.options.keyShift.isDown()) dy -= vSpeed.get();
 		p.setDeltaMovement(dx, dy, dz);
 	}
 
 	@Override
 	protected void onDisable() {
-		if (mc.player != null && !mc.player.isSpectator()) mc.player.noPhysics = false;
+		if (mc.player == null || mc.player.isSpectator()) return;
+		mc.player.noPhysics = false;
+		if (stopOnDisable.get()) mc.player.setDeltaMovement(0, 0, 0);
 	}
 }

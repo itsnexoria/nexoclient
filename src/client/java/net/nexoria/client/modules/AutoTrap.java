@@ -17,8 +17,8 @@ import net.nexoria.client.setting.NumberSetting;
 public class AutoTrap extends Module {
 	private final BoolSetting obsidianOnly = bool("Obsidian Only", true);
 	private final BoolSetting top = bool("Top", true);
-	private final NumberSetting range = num("Range", 4.5, 2.0, 5.0, 0.5);
-	private final NumberSetting perTick = num("Blocks/Tick", 2, 1, 4, 1);
+	private final NumberSetting range = num("Range", 4.5, 2.0, 8.0, 0.5);
+	private final NumberSetting perTick = num("Blocks/Tick", 2, 1, 8, 1);
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 	public AutoTrap() {

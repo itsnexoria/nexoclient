@@ -51,7 +51,7 @@ public abstract class EntityMixin {
 	@Inject(method = "getPickRadius()F", at = @At("RETURN"), cancellable = true)
 	private void nexo$pickRadius(CallbackInfoReturnable<Float> cir) {
 		Entity self = (Entity) (Object) this;
-		if (Hitboxes.active() && self instanceof Player && self != Minecraft.getInstance().player) {
+		if (Hitboxes.applies(self)) {
 			cir.setReturnValue(cir.getReturnValue() + Hitboxes.INSTANCE.expand());
 		}
 	}

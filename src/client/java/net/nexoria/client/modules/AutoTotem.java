@@ -6,6 +6,8 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Items;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
+import net.nexoria.client.core.Humanize;
+import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.ModeSetting;
 import net.nexoria.client.setting.NumberSetting;
 
@@ -13,7 +15,12 @@ public class AutoTotem extends Module {
 	private final ModeSetting mode = mode("Mode", "Offhand", "Offhand", "Hotbar");
 	private final NumberSetting hotbarSlot = num("Hotbar Slot", 9, 1, 9, 1);
 	private final NumberSetting health = num("Equip Below Health", 20, 1, 20, 1);
-	private final NumberSetting delay = num("Delay (ticks)", 1, 0, 10, 1);
+	private final NumberSetting delay = num("Delay (ticks)", 1, 0, 20, 1);
+	private final NumberSetting delayJitter = num("Delay Jitter (ticks)", 0, 0, 10, 1);
+	private final BoolSetting predictFall = bool("Predict Fall Damage", true);
+	private final BoolSetting onlyEmpty = bool("Only If Offhand Empty", false);
+	private final BoolSetting pauseUsing = bool("Pause While Using Item", false);
+	private int extra;
 	private int timer;
 
 	public AutoTotem() {
@@ -46,7 +53,13 @@ public class AutoTotem extends Module {
 			timer = 0;
 			return;
 		}
-		if (p.getHealth() + p.getAbsorptionAmount() > health.get()) return;
+		if (pauseUsing.get() && p.isUsingItem()) return;
+		if (onlyEmpty.get() && !p.getOffhandItem().isEmpty()) return;
+		float hp = p.getHealth() + p.getAbsorptionAmount();
+		boolean lowHealth = hp <= health.get();
+		// a fall that would kill you counts as "low" too
+		boolean deadlyFall = predictFall.get() && p.fallDistance > 3.0 && hp <= (float) (p.fallDistance - 3.0);
+		if (!lowHealth && !deadlyFall) return;
 		if (!ready()) return;
 
 		for (int i = 9; i <= 44; i++) { // 9-35 main inventory, 36-44 hotbar
@@ -59,10 +72,11 @@ public class AutoTotem extends Module {
 	}
 
 	private boolean ready() {
-		if (timer < delay.getInt()) {
+		if (timer < delay.getInt() + extra) {
 			timer++;
 			return false;
 		}
+		extra = delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0;
 		return true;
 	}
 }
