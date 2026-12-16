@@ -3,6 +3,7 @@ package net.nexoria.client.modules;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Humanize;
