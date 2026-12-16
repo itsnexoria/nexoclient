@@ -2,6 +2,7 @@ package net.nexoria.client.modules;
 
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Move;

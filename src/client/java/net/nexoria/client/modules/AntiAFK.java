@@ -1,5 +1,7 @@
 package net.nexoria.client.modules;
 
+import net.minecraft.client.player.LocalPlayer;
+
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
