@@ -55,6 +55,10 @@ public final class Debug {
 		Commands.say((acc ? "\u00a7aOK      " : "\u00a7cMISSING ") + "\u00a7fFastPlace accessor");
 		if (acc) ok++; else bad++;
 
+		boolean gm = net.nexoria.client.mixin.MultiPlayerGameModeAccessor.class.isAssignableFrom(net.minecraft.client.multiplayer.MultiPlayerGameMode.class);
+		Commands.say((gm ? "\u00a7aOK      " : "\u00a7cMISSING ") + "\u00a7fFastBreak accessor");
+		if (gm) ok++; else bad++;
+
 		try {
 			Class<?> indigo = Class.forName("net.fabricmc.fabric.impl.client.indigo.renderer.render.BlockRenderInfo");
 			boolean a = attached(indigo, "nexo$shouldDrawSide");

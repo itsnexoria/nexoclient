@@ -84,6 +84,13 @@ public final class Commands {
 			case "f":
 				friend(a);
 				break;
+			case "xray":
+				BlockLists.command(BlockLists.XRAY, a);
+				break;
+			case "search":
+			case "s":
+				BlockLists.command(BlockLists.SEARCH, a);
+				break;
 			case "config":
 			case "cfg":
 				config(a);
@@ -215,6 +222,8 @@ public final class Commands {
 		say(".bind <module> <key|none>   set a keybind");
 		say(".modules   list all modules (green = on)");
 		say(".friend add|remove|list <name>   friends are never targeted");
+		say(".xray add|remove|list|clear|find|preset   choose which blocks Xray shows");
+		say(".search add|remove|list|clear|find|preset   choose which blocks BlockSearch highlights");
 		say(".config save|load <name>, .config list   module profiles");
 		say(".waypoint add|del <name>, .waypoint list   (.wp)");
 		say(".coords   send your coordinates to chat");

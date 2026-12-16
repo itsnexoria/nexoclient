@@ -30,8 +30,8 @@ Combat: KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCry
 Movement: Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
           SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack,
           Blink, NoClip, AntiVoid, ReverseStep, InvMove
-Render: Esp, BoxEsp, Tracers, Nametags, StorageEsp, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
-Player: Scaffold, Nuker, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
+Render: Esp, BoxEsp, Tracers, Nametags, StorageEsp, BlockSearch, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
+Player: Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
         FastPlace, AutoRespawn, AntiAFK
 Client: Client (HUD + theme), ChatLogger, Panic (END key = everything off)
 
@@ -51,6 +51,8 @@ See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in 
     .bind <module> <key|none>
     .modules
     .friend add|remove|list <name>    friends are never targeted by KillAura/Aimbot/TriggerBot
+    .xray add|remove|list|clear|find|preset      choose which blocks Xray shows
+    .search add|remove|list|clear|find|preset    choose which blocks BlockSearch highlights
     .config save|load <name>, .config list    module profiles
     .waypoint add|del <name>, .waypoint list  (.wp)
     .coords    send your coordinates to chat

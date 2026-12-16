@@ -154,6 +154,14 @@ public final class Config {
 		}
 		root.add("_waypoints", wa);
 
+		JsonObject bl = new JsonObject();
+		for (String list : new String[] {BlockLists.XRAY, BlockLists.SEARCH}) {
+			JsonArray arr = new JsonArray();
+			for (String id : BlockLists.ids(list)) arr.add(id);
+			bl.add(list, arr);
+		}
+		root.add("_blocklists", bl);
+
 		JsonObject lo = new JsonObject();
 		lo.addProperty("key", License.getKey());
 		lo.addProperty("lastOk", License.getLastOk());
@@ -192,6 +200,17 @@ public final class Config {
 						}
 					}
 					Waypoints.loadRaw(pts);
+				}
+			});
+			section("block lists", () -> {
+				if (root.has("_blocklists")) {
+					JsonObject bo = root.getAsJsonObject("_blocklists");
+					for (String list : new String[] {BlockLists.XRAY, BlockLists.SEARCH}) {
+						if (!bo.has(list)) continue;
+						List<String> ids = new ArrayList<>();
+						for (JsonElement e : bo.getAsJsonArray(list)) ids.add(e.getAsString());
+						BlockLists.load(list, ids);
+					}
 				}
 			});
 			section("gui", () -> {

@@ -54,6 +54,8 @@ import net.nexoria.client.modules.Xray;
 import net.nexoria.client.modules.Zoom;
 import net.nexoria.client.modules.AntiAFK;
 import net.nexoria.client.modules.AutoEat;
+import net.nexoria.client.modules.BlockSearch;
+import net.nexoria.client.modules.FastBreak;
 import net.nexoria.client.modules.AutoRespawn;
 import net.nexoria.client.modules.AutoSprint;
 import net.nexoria.client.modules.AutoTotem;
@@ -143,11 +145,13 @@ public final class ModuleManager {
 		MODULES.add(new Tracers());
 		MODULES.add(new Nametags());
 		MODULES.add(new StorageEsp());
+		MODULES.add(new BlockSearch());
 		MODULES.add(new WaypointsModule());
 		MODULES.add(new Radar());
 		// Player
 		MODULES.add(new Scaffold());
 		MODULES.add(new Nuker());
+		MODULES.add(new FastBreak());
 		MODULES.add(new ChestStealer());
 		MODULES.add(new AutoEat());
 		MODULES.add(new AutoTool());

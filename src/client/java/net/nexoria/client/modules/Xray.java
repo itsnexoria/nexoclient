@@ -5,6 +5,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.nexoria.client.core.BlockLists;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.setting.BoolSetting;
@@ -25,6 +26,8 @@ public class Xray extends Module {
 	private final BoolSetting chests = bool("Chests", true);
 	private final BoolSetting spawners = bool("Spawners", true);
 	private final BoolSetting lava = bool("Lava", false);
+	private final BoolSetting custom = bool("Custom Blocks", true);
+	private final BoolSetting customOnly = bool("Custom Blocks Only", false);
 	private final BoolSetting nightVision = bool("Night Vision", true);
 
 	private boolean addedVision;
@@ -42,6 +45,9 @@ public class Xray extends Module {
 	public static boolean isVisible(BlockState s) {
 		Xray x = INSTANCE;
 		if (x == null) return true;
+		// blocks you chose with ".xray add <block>"
+		if (x.custom.get() && BlockLists.get(BlockLists.XRAY).contains(s.getBlock())) return true;
+		if (x.customOnly.get()) return false;
 		if (x.coal.get() && s.is(BlockTags.COAL_ORES)) return true;
 		if (x.iron.get() && s.is(BlockTags.IRON_ORES)) return true;
 		if (x.copper.get() && s.is(BlockTags.COPPER_ORES)) return true;
@@ -84,6 +90,11 @@ public class Xray extends Module {
 			mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 100000, 0, false, false));
 			addedVision = true;
 		}
+	}
+
+	/** Called when the .xray list changes: re-mesh so the change shows up right away. */
+	public static void refresh() {
+		if (active()) INSTANCE.reload();
 	}
 
 	/** Re-mesh everything. Settings changes only apply after a reload, so toggling Xray off and on refreshes it. */
