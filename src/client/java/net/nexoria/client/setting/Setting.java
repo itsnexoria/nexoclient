@@ -12,4 +12,7 @@ public abstract class Setting {
 	public abstract JsonElement toJson();
 
 	public abstract void fromJson(JsonElement element);
+
+	/** Puts the setting back to its default value. */
+	public abstract void reset();
 }

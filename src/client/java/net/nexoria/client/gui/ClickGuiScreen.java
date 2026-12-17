@@ -104,6 +104,15 @@ public class ClickGuiScreen extends Screen {
 		g.drawString(font, s, x, y, c(color), true);
 	}
 
+	/** A module matches a search if its name, or the name of any of its settings, contains the text. */
+	private static boolean matches(Module m, String q) {
+		if (m.name.toLowerCase().contains(q)) return true;
+		for (Setting s : m.settings) {
+			if (s.name.toLowerCase().contains(q)) return true;
+		}
+		return false;
+	}
+
 	private List<Module> visible() {
 		String key = tab.name() + "|" + query;
 		if (!key.equals(cacheKey)) {
@@ -111,7 +120,7 @@ public class ClickGuiScreen extends Screen {
 			cache.clear();
 			String q = query.toLowerCase();
 			for (Module m : ModuleManager.MODULES) {
-				if (q.isEmpty() ? m.category == tab : m.name.toLowerCase().contains(q)) cache.add(m);
+				if (q.isEmpty() ? m.category == tab : matches(m, q)) cache.add(m);
 			}
 		}
 		return cache;
@@ -485,6 +494,13 @@ public class ClickGuiScreen extends Screen {
 		int lx = rx + 8;
 		int re = rx + rw - 8;
 
+		// middle click on any option puts it back to its default
+		if (hover && midClick) {
+			s.reset();
+			Config.save();
+			consumed = true;
+		}
+
 		if (s instanceof BoolSetting b) {
 			float t = smooth(s, b.get() ? 1f : 0f);
 			text(g, font, s.name, lx, y + 5, 0xFFE4E4F4);
@@ -532,7 +548,7 @@ public class ClickGuiScreen extends Screen {
 	// ------------------------------------------------------------------ footer + helpers
 
 	private static final String[] HINTS = {
-		"Click: select   Switch / RMB: toggle   MMB: bind   Wheel: scroll   Type: search",
+		"Click: select   Switch / RMB: toggle   MMB: bind / reset option   Wheel: scroll   Type: search",
 		"Click: select   RMB: toggle   MMB: bind   Type: search",
 		"RMB: toggle   MMB: bind",
 		"RMB: toggle"

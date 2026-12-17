@@ -25,6 +25,7 @@ public final class Theme {
 			case "Cherry": return 0xFFFF5566;
 			case "Mono": return 0xFFE8E8F4;
 			case "Rainbow": return rainbow(offset, 0);
+			case "Custom": return ClientModule.INSTANCE.customColor();
 			default: return 0xFF8B6BFF;
 		}
 	}
@@ -42,6 +43,7 @@ public final class Theme {
 			case "Cherry": return 0xFFFF6BD6;
 			case "Mono": return 0xFF8A8AA0;
 			case "Rainbow": return rainbow(offset, 70);
+			case "Custom": return lerp(ClientModule.INSTANCE.customColor(), 0xFFFFFFFF, 0.3f);
 			default: return 0xFFFF6BD6;
 		}
 	}

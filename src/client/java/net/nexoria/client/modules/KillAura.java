@@ -67,6 +67,8 @@ public class KillAura extends Module {
 	private final NumberSetting hitSelect = num("Max Target Hurt Time", 10, 0, 10, 1);
 	private final NumberSetting missChance = num("Miss Chance %", 0, 0, 50, 1);
 	private final BoolSetting weaponOnly = bool("Weapon Only", false);
+	private final BoolSetting shieldBreaker = bool("Shield Breaker", false);
+	private final BoolSetting sprintReset = bool("Sprint Reset (W-Tap)", false);
 	private final BoolSetting pauseInScreens = bool("Pause In Screens", true);
 	private final BoolSetting pauseUsing = bool("Pause While Using Item", false);
 
@@ -145,7 +147,10 @@ public class KillAura extends Module {
 		if (hitSelect.getInt() < 10) targets.removeIf(e -> ((LivingEntity) e).hurtTime > hitSelect.getInt());
 		if (targets.isEmpty()) return;
 
-		AutoWeapon.apply(p);
+		// an axe knocks a raised shield down, so swap to one when the target is blocking
+		int axe = shieldBreaker.get() && first instanceof LivingEntity fl && fl.isBlocking() ? hotbarAxe(p) : -1;
+		if (axe >= 0) p.getInventory().setSelectedSlot(axe);
+		else AutoWeapon.apply(p);
 		if (Humanize.chance(missChance.get())) {
 			p.swing(InteractionHand.MAIN_HAND); // a whiff, like a real player sometimes has
 		} else {
@@ -154,8 +159,17 @@ public class KillAura extends Module {
 			p.swing(InteractionHand.MAIN_HAND);
 		}
 
+		if (sprintReset.get() && p.isSprinting()) p.setSprinting(false); // re-sprinting after the hit keeps the knockback bonus
+
 		int base = cooldown.get() ? 0 : Math.max(0, Math.round(20f / maxCps.getFloat()) - 1);
 		attackDelay = base + (jitter.getInt() > 0 ? Humanize.between(0, jitter.getInt()) : 0);
+	}
+
+	private static int hotbarAxe(LocalPlayer p) {
+		for (int i = 0; i < 9; i++) {
+			if (p.getInventory().getItem(i).is(ItemTags.AXES)) return i;
+		}
+		return -1;
 	}
 
 	private boolean holdingWeapon(LocalPlayer p) {

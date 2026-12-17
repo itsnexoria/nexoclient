@@ -1,5 +1,6 @@
 package net.nexoria.client.core;
 
+import net.nexoria.client.modules.Follow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -86,6 +87,24 @@ public final class Commands {
 				break;
 			case "xray":
 				BlockLists.command(BlockLists.XRAY, a);
+				break;
+			case "macro":
+				UserLists.bind(a);
+				break;
+			case "unmacro":
+				UserLists.unbind(a);
+				break;
+			case "macros":
+				UserLists.listBinds();
+				break;
+			case "filter":
+				UserLists.command(UserLists.FILTER, "filter", a);
+				break;
+			case "autoreply":
+				UserLists.command(UserLists.AUTOREPLY, "autoreply", a);
+				break;
+			case "follow":
+				Follow.command(a);
 				break;
 			case "search":
 			case "s":
@@ -174,6 +193,10 @@ public final class Commands {
 				if (a.length < 3) say("Usage: .config load <name>");
 				else say(Config.loadProfile(a[2]) ? "Loaded profile " + a[2] : "\u00a7cNo profile called " + a[2]);
 				break;
+			case "here":
+				if (net.minecraft.client.Minecraft.getInstance().getCurrentServer() == null) say("\u00a7cJoin a server first.");
+				else say(Config.saveProfile(net.minecraft.client.Minecraft.getInstance().getCurrentServer().ip) ? "Saved a profile for this server (turn on Client > Auto Profile Per Server to load it on join)" : "\u00a7cCould not save profile");
+				break;
 			case "list":
 				say("Profiles: " + (Config.profiles().isEmpty() ? "none" : String.join(", ", Config.profiles())));
 				break;
@@ -222,6 +245,11 @@ public final class Commands {
 		say(".bind <module> <key|none>   set a keybind");
 		say(".modules   list all modules (green = on)");
 		say(".friend add|remove|list <name>   friends are never targeted");
+		say(".macro <key> <text or /command>, .unmacro <key>, .macros   key macros (turn on the Macros module)");
+		say(".filter add|remove|list|clear <word>   words ChatFilter hides");
+		say(".autoreply add|remove|list|clear <text>   replies ChatFilter sends when you're mentioned");
+		say(".follow <player>|off   make Follow walk to a player");
+		say(".config here   save a profile for the server you're on");
 		say(".xray add|remove|list|clear|find|preset   choose which blocks Xray shows");
 		say(".search add|remove|list|clear|find|preset   choose which blocks BlockSearch highlights");
 		say(".config save|load <name>, .config list   module profiles");

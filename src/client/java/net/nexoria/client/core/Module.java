@@ -21,6 +21,8 @@ public abstract class Module {
 	public final List<Setting> settings = new ArrayList<>();
 	/** When on, the keybind only keeps the module enabled while the key is held. */
 	public final BoolSetting holdBind = new BoolSetting("Hold Bind", false);
+	/** Untick to keep this module out of the on-screen module list. */
+	public final BoolSetting showInList = new BoolSetting("Show In List", true);
 
 	private volatile boolean enabled;
 	private int key = -1; // GLFW key code, -1 = unbound
@@ -34,6 +36,7 @@ public abstract class Module {
 		this.description = description;
 		this.category = category;
 		settings.add(holdBind);
+		settings.add(showInList);
 	}
 
 	public boolean isEnabled() {

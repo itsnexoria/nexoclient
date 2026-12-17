@@ -162,6 +162,14 @@ public final class Config {
 		}
 		root.add("_blocklists", bl);
 
+		JsonObject ul = new JsonObject();
+		for (String list : UserLists.names()) {
+			JsonArray arr = new JsonArray();
+			for (String v : UserLists.get(list)) arr.add(v);
+			ul.add(list, arr);
+		}
+		root.add("_lists", ul);
+
 		JsonObject lo = new JsonObject();
 		lo.addProperty("key", License.getKey());
 		lo.addProperty("lastOk", License.getLastOk());
@@ -210,6 +218,16 @@ public final class Config {
 						List<String> ids = new ArrayList<>();
 						for (JsonElement e : bo.getAsJsonArray(list)) ids.add(e.getAsString());
 						BlockLists.load(list, ids);
+					}
+				}
+			});
+			section("user lists", () -> {
+				if (root.has("_lists")) {
+					JsonObject uo = root.getAsJsonObject("_lists");
+					for (String list : uo.keySet()) {
+						List<String> vals = new ArrayList<>();
+						for (JsonElement e : uo.getAsJsonArray(list)) vals.add(e.getAsString());
+						UserLists.load(list, vals);
 					}
 				}
 			});

@@ -6,6 +6,7 @@ import com.google.gson.JsonPrimitive;
 public class ModeSetting extends Setting {
 	public final String[] modes;
 	private int index;
+	private int defIndex;
 
 	public ModeSetting(String name, String def, String... modes) {
 		super(name);
@@ -13,6 +14,12 @@ public class ModeSetting extends Setting {
 		for (int i = 0; i < modes.length; i++) {
 			if (modes[i].equalsIgnoreCase(def)) index = i;
 		}
+		defIndex = index;
+	}
+
+	@Override
+	public void reset() {
+		index = defIndex;
 	}
 
 	public String get() {

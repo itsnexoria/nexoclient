@@ -1,5 +1,6 @@
 package net.nexoria.client;
 
+import net.nexoria.client.modules.ClientModule;
 import org.lwjgl.glfw.GLFW;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -41,6 +42,10 @@ public class NexoClient implements ClientModInitializer {
 		PayloadTypeRegistry.playC2S().register(HelloPayload.ID, HelloPayload.CODEC);
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			License.check();
+			ClientModule cm = ClientModule.INSTANCE;
+			if (cm != null && cm.autoProfile.get() && client.getCurrentServer() != null) {
+				Config.loadProfile(client.getCurrentServer().ip); // does nothing if there is no profile for this server
+			}
 			if (!License.getKey().isEmpty() && ClientPlayNetworking.canSend(HelloPayload.ID)) {
 				ClientPlayNetworking.send(new HelloPayload(License.getKey(), License.version()));
 			}

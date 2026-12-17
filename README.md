@@ -24,16 +24,16 @@ Drag the NEXO logo to move the window. Bottom-left chip cycles the theme
 - Mouse wheel scrolls whichever pane the cursor is over
 - Config saved to config/nexoclient.json
 
-## Modules (71)
-Combat: KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
+## Modules (86)
+Combat: BowSpam, PopCounter, KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
         Surround, AutoTrap, Reach, Hitboxes, Criticals, Velocity
-Movement: Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
+Movement: Follow, Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
           SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack,
           Blink, NoClip, AntiVoid, ReverseStep, InvMove
-Render: Esp, BoxEsp, Tracers, Nametags, StorageEsp, BlockSearch, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
-Player: Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
+Render: TargetHud, Trajectories, ChunkBorders, LightLevel, Esp, BoxEsp, Tracers, Nametags, StorageEsp, BlockSearch, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
+Player: AutoFarm, TreeFeller, Tunnel, Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
         FastPlace, AutoRespawn, AntiAFK
-Client: Client (HUD + theme), ChatLogger, Panic (END key = everything off)
+Client: Client (HUD + theme), Macros, ChatFilter, PacketLogger, ChatLogger, Panic (END key = everything off)
 
 Every module has a "Hold Bind" setting: the keybind then only keeps it on while the key is held.
 
@@ -51,6 +51,10 @@ See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in 
     .bind <module> <key|none>
     .modules
     .friend add|remove|list <name>    friends are never targeted by KillAura/Aimbot/TriggerBot
+    .macro <key> <text or /command>, .unmacro <key>, .macros   key macros (Macros module)
+    .filter add|remove|list|clear <word>      words ChatFilter hides
+    .autoreply add|remove|list|clear <text>   replies ChatFilter sends when you are mentioned
+    .follow <player>|off                      who Follow walks after
     .xray add|remove|list|clear|find|preset      choose which blocks Xray shows
     .search add|remove|list|clear|find|preset    choose which blocks BlockSearch highlights
     .config save|load <name>, .config list    module profiles

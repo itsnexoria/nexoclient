@@ -126,7 +126,7 @@ public final class Hud {
 		// animate every module towards its on/off state
 		List<Module> shown = new ArrayList<>();
 		for (Module m : ModuleManager.MODULES) {
-			if (m instanceof ClientModule) continue;
+			if (m instanceof ClientModule || !m.showInList.get()) continue;
 			if (ClientModule.INSTANCE != null && ClientModule.INSTANCE.hideRender.get() && m.category == Category.RENDER) continue;
 			float cur = ANIM.getOrDefault(m, 0f);
 			cur += ((m.isEnabled() ? 1f : 0f) - cur) * 0.2f;

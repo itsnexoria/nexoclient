@@ -5,10 +5,17 @@ import com.google.gson.JsonPrimitive;
 
 public class BoolSetting extends Setting {
 	private boolean value;
+	private final boolean def;
 
 	public BoolSetting(String name, boolean value) {
 		super(name);
 		this.value = value;
+		this.def = value;
+	}
+
+	@Override
+	public void reset() {
+		value = def;
 	}
 
 	public boolean get() {

@@ -38,4 +38,10 @@ public final class KeyUtil {
 			default: return INVALID;
 		}
 	}
+
+	/** Readable name for a GLFW key code. */
+	public static String name(int key) {
+		String n = GLFW.glfwGetKeyName(key, 0);
+		return n != null ? n.toUpperCase() : "KEY " + key;
+	}
 }

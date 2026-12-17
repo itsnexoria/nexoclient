@@ -10,7 +10,11 @@ import net.nexoria.client.setting.NumberSetting;
 public class ClientModule extends Module {
 	public static ClientModule INSTANCE;
 
-	public final ModeSetting theme = mode("Theme", "Nexo", "Nexo", "Ocean", "Sunset", "Forest", "Cherry", "Mono", "Rainbow");
+	public final ModeSetting theme = mode("Theme", "Nexo", "Nexo", "Ocean", "Sunset", "Forest", "Cherry", "Mono", "Rainbow", "Custom");
+	public final NumberSetting customRed = num("Custom Red", 139, 0, 255, 1);
+	public final NumberSetting customGreen = num("Custom Green", 107, 0, 255, 1);
+	public final NumberSetting customBlue = num("Custom Blue", 255, 0, 255, 1);
+	public final BoolSetting autoProfile = bool("Auto Profile Per Server", false);
 	public final ModeSetting listSide = mode("List Side", "Right", "Right", "Left");
 	public final BoolSetting watermark = bool("Watermark", true);
 	public final BoolSetting arrayList = bool("ArrayList", true);
@@ -24,6 +28,11 @@ public class ClientModule extends Module {
 	public final BoolSetting hideRender = bool("Hide Render Modules In List", false);
 	public final BoolSetting antiRubberband = bool("Anti-Rubberband", true);
 	public final BoolSetting toggleMessages = bool("Toggle Messages", true);
+
+	/** Accent colour used by the "Custom" theme. */
+	public int customColor() {
+		return 0xFF000000 | (customRed.getInt() << 16) | (customGreen.getInt() << 8) | customBlue.getInt();
+	}
 
 	public ClientModule() {
 		super("Client", "HUD and theme options.", Category.CLIENT);
