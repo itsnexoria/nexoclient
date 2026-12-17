@@ -1,5 +1,8 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.Placer;
+import net.nexoria.client.core.Rotations;
+import net.nexoria.client.setting.ModeSetting;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -40,7 +43,14 @@ public class AutoCrystal extends Module {
 	private final NumberSetting minDamage = num("Min Damage", 5, 1, 40, 1);
 	private final NumberSetting maxSelf = num("Max Self Damage", 6, 1, 40, 1);
 	private final NumberSetting minHealth = num("Min Health", 10, 0, 20, 1);
+	private final NumberSetting placeDelay = num("Place Delay (ticks)", 2, 0, 20, 1);
+	private final BoolSetting wallCheck = bool("Wall Check", true);
+	private final BoolSetting rotate = bool("Rotate", false);
+	private final BoolSetting switchBack = bool("Switch Back", true);
+	private final BoolSetting autoObsidian = bool("Auto Obsidian", false);
+	private final ModeSetting targeting = mode("Target Priority", "Closest", "Closest", "Lowest Health");
 	private int timer;
+	private int switchedFrom = -1;
 
 	public AutoCrystal() {
 		super("AutoCrystal", "Places and breaks end crystals using estimated damage (enemy vs you).", Category.COMBAT);
@@ -76,6 +86,8 @@ public class AutoCrystal extends Module {
 		float bestScore = -Float.MAX_VALUE;
 		for (Entity c : crystals) {
 			if (c.getBoundingBox().distanceToSqr(eye) > r * r) continue;
+			// a crystal behind a wall can't be hit reliably, so skip it unless it's right next to you
+			if (wallCheck.get() && c.distanceTo(p) > 3.0 && !p.hasLineOfSight(c)) continue;
 			Vec3 center = c.position();
 			float dt = Damage.crystal(center, target);
 			float ds = Damage.crystal(center, p);
@@ -87,6 +99,7 @@ public class AutoCrystal extends Module {
 			}
 		}
 		if (best == null) return false;
+		if (rotate.get()) Rotations.face(p, best.getBoundingBox().getCenter());
 		mc.gameMode.attack(p, best);
 		p.swing(InteractionHand.MAIN_HAND);
 		timer = delay.getInt();
@@ -109,6 +122,7 @@ public class AutoCrystal extends Module {
 				}
 			}
 			if (slot == -1) return;
+			switchedFrom = inv.getSelectedSlot();
 			inv.setSelectedSlot(slot);
 			hand = InteractionHand.MAIN_HAND;
 		} else {
@@ -135,7 +149,11 @@ public class AutoCrystal extends Module {
 				}
 			}
 		}
-		if (bases.isEmpty()) return;
+		if (bases.isEmpty()) {
+			placeObsidianBase(p, target);
+			restoreSlot(p);
+			return;
+		}
 
 		// 2. evaluate the closest-to-target ones with the damage model (capped for performance)
 		bases.sort(Comparator.comparingDouble(b -> Vec3.atCenterOf(b.above()).distanceToSqr(target.position())));
@@ -154,12 +172,36 @@ public class AutoCrystal extends Module {
 				best = b;
 			}
 		}
-		if (best == null) return;
+		if (best == null) {
+			restoreSlot(p);
+			return;
+		}
 
 		Vec3 hitPos = Vec3.atCenterOf(best).add(0, 0.5, 0);
+		if (rotate.get()) Rotations.face(p, hitPos);
 		mc.gameMode.useItemOn(p, hand, new BlockHitResult(hitPos, Direction.UP, best, false));
 		p.swing(hand);
-		timer = delay.getInt();
+		timer = placeDelay.getInt();
+		restoreSlot(p);
+	}
+
+	private void restoreSlot(LocalPlayer p) {
+		if (switchBack.get() && switchedFrom >= 0) p.getInventory().setSelectedSlot(switchedFrom);
+		switchedFrom = -1;
+	}
+
+	/** No obsidian to put a crystal on near the target: lay one next to them so the next tick can use it. */
+	private void placeObsidianBase(LocalPlayer p, Player target) {
+		if (!autoObsidian.get()) return;
+		int slot = Placer.findHotbar(s -> s.is(Items.OBSIDIAN));
+		if (slot == -1) return;
+		for (Direction d : Direction.Plane.HORIZONTAL) {
+			BlockPos pos = target.blockPosition().relative(d).below();
+			if (Placer.inReach(pos, range.get()) && Placer.place(pos, slot)) {
+				timer = placeDelay.getInt();
+				return;
+			}
+		}
 	}
 
 	private Player findTarget(LocalPlayer p) {
@@ -169,8 +211,10 @@ public class AutoCrystal extends Module {
 		for (Player o : mc.level.players()) {
 			if (o == p || !o.isAlive() || o.isSpectator() || Friends.is(o) || AntiBot.isBot(o)) continue;
 			double d = o.distanceToSqr(p);
-			if (d <= tr * tr && d < bestD) {
-				bestD = d;
+			if (d > tr * tr) continue;
+			double score = targeting.is("Lowest Health") ? o.getHealth() + o.getAbsorptionAmount() : d;
+			if (score < bestD) {
+				bestD = score;
 				best = o;
 			}
 		}

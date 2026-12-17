@@ -14,6 +14,7 @@ public class Step extends Module {
 	private final ModeSetting mode = mode("Mode", "Attribute", "Attribute", "Jump");
 	private final NumberSetting height = num("Height", 1.0, 1.0, 2.5, 0.5);
 	private final BoolSetting sneakDisables = bool("Sneak Disables", true);
+	private final BoolSetting pauseLiquids = bool("Pause In Liquids", true);
 
 	public Step() {
 		super("Step", "Walk up blocks. Attribute = real step height (may rubber-band), Jump = auto-jump.", Category.MOVEMENT);
@@ -22,6 +23,10 @@ public class Step extends Module {
 	@Override
 	public void onTick() {
 		AttributeInstance a = mc.player.getAttribute(Attributes.STEP_HEIGHT);
+		if (pauseLiquids.get() && (mc.player.isInWater() || mc.player.isInLava())) {
+			if (a != null && a.getBaseValue() != VANILLA) a.setBaseValue(VANILLA);
+			return;
+		}
 		if (sneakDisables.get() && mc.player.isShiftKeyDown()) {
 			// stepping up while sneaking would walk you off ledges you meant to stop at
 			if (a != null && a.getBaseValue() != VANILLA) a.setBaseValue(VANILLA);

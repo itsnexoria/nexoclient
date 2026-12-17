@@ -5,7 +5,7 @@ Utility client for CheatSMP. Client-only Fabric mod. A small set of mixins hooks
 ## Build
 Needs JDK 21.
 
-    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.0.jar (not the -sources one)
+    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.5.jar (not the -sources one)
     ./gradlew runClient    # optional: test in a dev client (heavy on RAM)
 
 Low on RAM? Push to GitHub: .github/workflows/build.yml builds the jar for you
@@ -24,16 +24,16 @@ Drag the NEXO logo to move the window. Bottom-left chip cycles the theme
 - Mouse wheel scrolls whichever pane the cursor is over
 - Config saved to config/nexoclient.json
 
-## Modules (86)
-Combat: BowSpam, PopCounter, KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
+## Modules (71)
+Combat: AnchorAura, BedAura, TntAura, BowSpam, PopCounter, KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
         Surround, AutoTrap, Reach, Hitboxes, Criticals, Velocity
-Movement: Follow, Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
+Movement: Freecam, EntitySpeed, Follow, Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
           SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack,
           Blink, NoClip, AntiVoid, ReverseStep, InvMove
 Render: TargetHud, Trajectories, ChunkBorders, LightLevel, Esp, BoxEsp, Tracers, Nametags, StorageEsp, BlockSearch, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
-Player: AutoFarm, TreeFeller, Tunnel, Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
+Player: AutoBuild, InvSort, AutoFarm, TreeFeller, Tunnel, Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
         FastPlace, AutoRespawn, AntiAFK
-Client: Client (HUD + theme), Macros, ChatFilter, PacketLogger, ChatLogger, Panic (END key = everything off)
+Client: Client (HUD + theme), AutoReconnect, EntityLogger, Macros, ChatFilter, PacketLogger, ChatLogger, Panic (END key = everything off)
 
 Every module has a "Hold Bind" setting: the keybind then only keeps it on while the key is held.
 

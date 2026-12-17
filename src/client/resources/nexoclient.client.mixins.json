@@ -16,6 +16,7 @@
 		"MinecraftMixin",
 		"MinecraftAccessor",
 		"MultiPlayerGameModeAccessor",
+		"PlayerPushMixin",
 		"SectionOcclusionGraphMixin",
 		"SodiumBlockRenderContextMixin",
 		"SodiumRenderSectionManagerMixin"
