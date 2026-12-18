@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -37,7 +38,8 @@ public class BlockSearch extends Module implements Renderable {
 	private final NumberSetting range = num("Range (chunks)", 4, 1, 12, 1);
 	private final NumberSetting maxResults = num("Max Results", 500, 50, 5000, 50);
 	private final NumberSetting chunksPerTick = num("Chunks/Tick", 4, 1, 16, 1);
-	private final NumberSetting rescan = num("Rescan Every (ticks)", 40, 5, 200, 5);
+	private final NumberSetting rescan = num("Rescan Every (ticks)", 60, 5, 400, 5);
+	private final NumberSetting moveThreshold = num("Skip Rescans Until You Move (blocks)", 6, 0, 64, 1);
 	private final ModeSetting style = mode("Style", "Outline", "Outline", "Filled");
 	private final ModeSetting colors = mode("Color", "By Block", "By Block", "Accent");
 	private final BoolSetting exposedOnly = bool("Exposed Only", false);
@@ -48,6 +50,8 @@ public class BlockSearch extends Module implements Renderable {
 	private final List<ChunkPos> pending = new ArrayList<>();
 	private List<Hit> building = new ArrayList<>();
 	private int cooldown;
+	private Vec3 lastScanPos;
+	private int skipped;
 	private boolean forceRescan;
 	private final double[] rect = new double[4];
 	private final double[] pt3 = new double[3];
@@ -78,6 +82,12 @@ public class BlockSearch extends Module implements Renderable {
 			}
 			if (cooldown-- > 0) return;
 			cooldown = rescan.getInt();
+			// standing still? the blocks around you haven't changed much, so don't redo the whole scan every time
+			boolean still = lastScanPos != null && moveThreshold.getInt() > 0
+				&& mc.player.position().distanceToSqr(lastScanPos) < moveThreshold.get() * moveThreshold.get();
+			if (still && !forceRescan && ++skipped < 6) return;
+			skipped = 0;
+			lastScanPos = mc.player.position();
 			building = new ArrayList<>();
 			ChunkPos me = mc.player.chunkPosition();
 			for (ChunkPos cp : (Iterable<ChunkPos>) ChunkPos.rangeClosed(me, range.getInt())::iterator) pending.add(cp);

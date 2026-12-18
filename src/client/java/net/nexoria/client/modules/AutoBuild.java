@@ -82,7 +82,7 @@ public class AutoBuild extends Module {
 				for (int fw = -half; fw <= half; fw++) for (int s = -half; s <= half; s++) plan.add(base.below().relative(f, fw).relative(right, s));
 		}
 		plan.removeIf(pos -> pos.equals(base) || pos.equals(base.above())); // never build inside yourself
-		plan.sort(Comparator.comparingInt(BlockPos::getY).thenComparingDouble(pos -> Vec3.atCenterOf(pos).distanceToSqr(p.position())));
+		plan.sort(Comparator.comparingInt((BlockPos pos) -> pos.getY()).thenComparingDouble((BlockPos pos) -> Vec3.atCenterOf(pos).distanceToSqr(p.position())));
 	}
 
 	@Override

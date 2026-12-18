@@ -46,7 +46,9 @@ public class StorageEsp extends Module implements Renderable {
 	private final BoolSetting signs = bool("Signs", false);
 	private final BoolSetting filled = bool("Filled Boxes", false);
 	private final NumberSetting chunks = num("Chunk Range", 5, 1, 32, 1);
-	private final NumberSetting scanEvery = num("Scan Interval (ticks)", 15, 2, 100, 1);
+	private final NumberSetting scanEvery = num("Scan Interval (ticks)", 20, 2, 200, 1);
+	private final NumberSetting maxBoxes = num("Max Boxes", 300, 20, 2000, 20);
+	private final NumberSetting drawDistance = num("Draw Distance (0 = all)", 0, 0, 512, 16);
 
 	private final List<Entry> found = new ArrayList<>();
 	private final double[] rect = new double[4];
@@ -69,7 +71,7 @@ public class StorageEsp extends Module implements Renderable {
 			if (chunk == null) continue;
 			for (BlockEntity be : chunk.getBlockEntities().values()) {
 				int color = colorOf(be);
-				if (color != 0) next.add(new Entry(be.getBlockPos(), color));
+				if (color != 0 && next.size() < maxBoxes.getInt()) next.add(new Entry(be.getBlockPos(), color));
 			}
 		}
 		found.clear();
@@ -94,8 +96,10 @@ public class StorageEsp extends Module implements Renderable {
 
 	@Override
 	public void render2D(GuiGraphics g, float pt) {
+		double dd = drawDistance.get() * drawDistance.get();
 		for (Entry e : found) {
 			BlockPos p = e.pos();
+			if (dd > 0 && p.distSqr(mc.player.blockPosition()) > dd) continue;
 			if (!Projector.projectBox(new AABB(p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 1, p.getZ() + 1), rect)) continue;
 			int x1 = (int) rect[0];
 			int y1 = (int) rect[1];

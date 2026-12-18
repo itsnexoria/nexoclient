@@ -1,7 +1,6 @@
 package net.nexoria.client.modules;
 
 import net.minecraft.client.player.LocalPlayer;
-
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Commands;
 import net.nexoria.client.core.Humanize;

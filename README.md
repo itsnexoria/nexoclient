@@ -5,7 +5,7 @@ Utility client for CheatSMP. Client-only Fabric mod. A small set of mixins hooks
 ## Build
 Needs JDK 21.
 
-    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.5.jar (not the -sources one)
+    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.6.jar (not the -sources one)
     ./gradlew runClient    # optional: test in a dev client (heavy on RAM)
 
 Low on RAM? Push to GitHub: .github/workflows/build.yml builds the jar for you
@@ -25,13 +25,13 @@ Drag the NEXO logo to move the window. Bottom-left chip cycles the theme
 - Config saved to config/nexoclient.json
 
 ## Modules (71)
-Combat: AnchorAura, BedAura, TntAura, BowSpam, PopCounter, KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
+Combat: Burrow, AutoWeb, AnchorAura, BedAura, TntAura, BowSpam, PopCounter, KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
         Surround, AutoTrap, Reach, Hitboxes, Criticals, Velocity
-Movement: Freecam, EntitySpeed, Follow, Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
+Movement: GoTo, ElytraBot, Freecam, EntitySpeed, Follow, Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
           SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack,
           Blink, NoClip, AntiVoid, ReverseStep, InvMove
-Render: TargetHud, Trajectories, ChunkBorders, LightLevel, Esp, BoxEsp, Tracers, Nametags, StorageEsp, BlockSearch, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
-Player: AutoBuild, InvSort, AutoFarm, TreeFeller, Tunnel, Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
+Render: HoleEsp, BreakEsp, TargetHud, Trajectories, ChunkBorders, LightLevel, Esp, BoxEsp, Tracers, Nametags, StorageEsp, BlockSearch, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
+Player: AutoMine, Printer, AutoBuild, InvSort, AutoFarm, TreeFeller, Tunnel, Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
         FastPlace, AutoRespawn, AntiAFK
 Client: Client (HUD + theme), AutoReconnect, EntityLogger, Macros, ChatFilter, PacketLogger, ChatLogger, Panic (END key = everything off)
 
@@ -55,6 +55,10 @@ See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in 
     .filter add|remove|list|clear <word>      words ChatFilter hides
     .autoreply add|remove|list|clear <text>   replies ChatFilter sends when you are mentioned
     .follow <player>|off                      who Follow walks after
+    .goto <x> <y> <z> | <x> <z> | stop          walk to coordinates (GoTo)
+    .elytra <x> <z> | highway <dir> | stop     elytra autopilot (ElytraBot)
+    .printer list|load <file>|here|origin|info|unload   build a schematic (Printer)
+    .nuker add|remove|list|clear|find|preset    block list for Nuker (Nuker > List Use)
     .xray add|remove|list|clear|find|preset      choose which blocks Xray shows
     .search add|remove|list|clear|find|preset    choose which blocks BlockSearch highlights
     .config save|load <name>, .config list    module profiles

@@ -1,5 +1,11 @@
 package net.nexoria.client.modules;
 
+import net.minecraft.world.phys.AABB;
+import net.minecraft.client.gui.GuiGraphics;
+import net.nexoria.client.core.Renderable;
+import net.nexoria.client.gui.Draw;
+import net.nexoria.client.gui.Projector;
+import net.nexoria.client.gui.Theme;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
@@ -20,11 +26,12 @@ import net.nexoria.client.setting.NumberSetting;
  * Fly your view around while the server thinks you never moved: movement packets are held back, so your real
  * character stays where it was. Turning it off puts you back at the start.
  */
-public class Freecam extends Module implements PacketListener {
+public class Freecam extends Module implements PacketListener, Renderable {
 	private final NumberSetting speed = num("Speed", 1.0, 0.1, 10.0, 0.1);
 	private final NumberSetting vSpeed = num("Vertical Speed", 1.0, 0.1, 10.0, 0.1);
 	private final BoolSetting noClip = bool("Pass Through Blocks", true);
 	private final BoolSetting blockActions = bool("Block Attacks/Placing While Active", true);
+	private final BoolSetting marker = bool("Show Where You Really Are", true);
 	private final BoolSetting returnToStart = bool("Return To Start On Disable", true);
 
 	private Vec3 startPos;
@@ -80,6 +87,16 @@ public class Freecam extends Module implements PacketListener {
 			}
 		}
 		startPos = null;
+	}
+
+	/** A box on the spot the server still thinks you are standing on. */
+	@Override
+	public void render2D(GuiGraphics g, float pt) {
+		if (!marker.get() || startPos == null) return;
+		double[] rect = new double[4];
+		if (!Projector.projectBox(new AABB(startPos.x - 0.3, startPos.y, startPos.z - 0.3, startPos.x + 0.3, startPos.y + 1.8, startPos.z + 0.3), rect)) return;
+		Draw.outline(g, (int) rect[0], (int) rect[1], (int) rect[2], (int) rect[3], Theme.accent());
+		g.drawString(mc.font, "You", (int) rect[0], (int) rect[1] - 10, 0xFFFFFFFF, true);
 	}
 
 	@Override

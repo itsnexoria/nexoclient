@@ -1,5 +1,8 @@
 package net.nexoria.client.core;
 
+import net.nexoria.client.modules.Printer;
+import net.nexoria.client.modules.ElytraBot;
+import net.nexoria.client.modules.GoTo;
 import net.nexoria.client.modules.Follow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -105,6 +108,18 @@ public final class Commands {
 				break;
 			case "follow":
 				Follow.command(a);
+				break;
+			case "goto":
+				GoTo.command(a);
+				break;
+			case "printer":
+				Printer.command(a);
+				break;
+			case "elytra":
+				ElytraBot.command(a);
+				break;
+			case "nuker":
+				BlockLists.command(BlockLists.NUKER, a);
 				break;
 			case "search":
 			case "s":
@@ -248,9 +263,13 @@ public final class Commands {
 		say(".macro <key> <text or /command>, .unmacro <key>, .macros   key macros (turn on the Macros module)");
 		say(".filter add|remove|list|clear <word>   words ChatFilter hides");
 		say(".autoreply add|remove|list|clear <text>   replies ChatFilter sends when you're mentioned");
+		say(".printer list | load <file> | here | origin <x y z> | info | unload   schematic builder (Printer)");
+		say(".goto <x> <y> <z> | <x> <z> | stop   walk to coordinates (GoTo)");
+		say(".elytra <x> <z> | highway <+x|-x|+z|-z|+x+z...> | stop   elytra autopilot (ElytraBot)");
 		say(".follow <player>|off   make Follow walk to a player");
 		say(".config here   save a profile for the server you're on");
 		say(".xray add|remove|list|clear|find|preset   choose which blocks Xray shows");
+		say(".nuker add|remove|list|clear|find|preset   blocks Nuker only breaks / never breaks (see Nuker > List Use)");
 		say(".search add|remove|list|clear|find|preset   choose which blocks BlockSearch highlights");
 		say(".config save|load <name>, .config list   module profiles");
 		say(".waypoint add|del <name>, .waypoint list   (.wp)");

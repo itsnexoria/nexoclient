@@ -1,5 +1,6 @@
 package net.nexoria.client.core;
 
+import net.nexoria.client.setting.ColorSetting;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -87,6 +88,12 @@ public abstract class Module {
 
 	protected NumberSetting num(String name, double def, double min, double max, double step) {
 		NumberSetting s = new NumberSetting(name, def, min, max, step);
+		settings.add(s);
+		return s;
+	}
+
+	protected ColorSetting color(String name, int rgb) {
+		ColorSetting s = new ColorSetting(name, rgb);
 		settings.add(s);
 		return s;
 	}

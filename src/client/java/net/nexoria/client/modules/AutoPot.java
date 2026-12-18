@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.Humanize;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
@@ -23,6 +24,7 @@ public class AutoPot extends Module {
 	private final BoolSetting fireRes = bool("Fire Resistance", true);
 	private final NumberSetting angle = num("Throw Angle", 90, 45, 90, 5);
 	private final BoolSetting pauseEating = bool("Pause While Using Item", true);
+	private final NumberSetting cooldownJitter = num("Cooldown Jitter (ticks)", 0, 0, 20, 1);
 	private final NumberSetting cooldown = num("Cooldown (ticks)", 12, 2, 60, 1);
 	private int restoreSlot = -1;
 	private float restorePitch;
@@ -59,7 +61,7 @@ public class AutoPot extends Module {
 				p.setXRot(angle.getFloat());
 				mc.gameMode.useItem(p, InteractionHand.MAIN_HAND);
 				p.swing(InteractionHand.MAIN_HAND);
-				wait = cooldown.getInt();
+				wait = cooldown.getInt() + (cooldownJitter.getInt() > 0 ? Humanize.between(0, cooldownJitter.getInt()) : 0);
 				return;
 			}
 		}

@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.setting.ColorSetting;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.setting.BoolSetting;
@@ -11,9 +12,8 @@ public class ClientModule extends Module {
 	public static ClientModule INSTANCE;
 
 	public final ModeSetting theme = mode("Theme", "Nexo", "Nexo", "Ocean", "Sunset", "Forest", "Cherry", "Mono", "Rainbow", "Custom");
-	public final NumberSetting customRed = num("Custom Red", 139, 0, 255, 1);
-	public final NumberSetting customGreen = num("Custom Green", 107, 0, 255, 1);
-	public final NumberSetting customBlue = num("Custom Blue", 255, 0, 255, 1);
+	public final ColorSetting customAccent = color("Custom Color", 0x8B6BFF);
+	public final ModeSetting guiOrder = mode("GUI Module Order", "Default", "Default", "Alphabetical", "Enabled First");
 	public final BoolSetting autoProfile = bool("Auto Profile Per Server", false);
 	public final ModeSetting listSide = mode("List Side", "Right", "Right", "Left");
 	public final BoolSetting watermark = bool("Watermark", true);
@@ -31,7 +31,7 @@ public class ClientModule extends Module {
 
 	/** Accent colour used by the "Custom" theme. */
 	public int customColor() {
-		return 0xFF000000 | (customRed.getInt() << 16) | (customGreen.getInt() << 8) | customBlue.getInt();
+		return customAccent.argb();
 	}
 
 	public ClientModule() {

@@ -155,7 +155,7 @@ public final class Config {
 		root.add("_waypoints", wa);
 
 		JsonObject bl = new JsonObject();
-		for (String list : new String[] {BlockLists.XRAY, BlockLists.SEARCH}) {
+		for (String list : new String[] {BlockLists.XRAY, BlockLists.SEARCH, BlockLists.NUKER}) {
 			JsonArray arr = new JsonArray();
 			for (String id : BlockLists.ids(list)) arr.add(id);
 			bl.add(list, arr);
@@ -213,7 +213,7 @@ public final class Config {
 			section("block lists", () -> {
 				if (root.has("_blocklists")) {
 					JsonObject bo = root.getAsJsonObject("_blocklists");
-					for (String list : new String[] {BlockLists.XRAY, BlockLists.SEARCH}) {
+					for (String list : new String[] {BlockLists.XRAY, BlockLists.SEARCH, BlockLists.NUKER}) {
 						if (!bo.has(list)) continue;
 						List<String> ids = new ArrayList<>();
 						for (JsonElement e : bo.getAsJsonArray(list)) ids.add(e.getAsString());

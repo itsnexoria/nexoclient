@@ -1,5 +1,6 @@
 package net.nexoria.client.gui;
 
+import net.nexoria.client.setting.ColorSetting;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -7,6 +8,7 @@ import java.util.Map;
 
 import org.lwjgl.glfw.GLFW;
 
+import net.minecraft.util.Mth;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -38,7 +40,7 @@ public class ClickGuiScreen extends Screen {
 	private static final int ROW = 22;
 	private static final int FOOT = 20;
 	private static final int PAD = 8;
-	private static final int H_BOOL = 20, H_MODE = 20, H_NUM = 30, H_BIND = 20;
+	private static final int H_BOOL = 20, H_MODE = 20, H_NUM = 30, H_BIND = 20, H_COLOR = 52, H_RESET = 26;
 
 	private static Category tab = Category.COMBAT;
 	private static Module selected;
@@ -68,6 +70,8 @@ public class ClickGuiScreen extends Screen {
 
 	private Module listening;
 	private NumberSetting dragging;
+	private ColorSetting dragColor;
+	private int dragStrip;
 	private int dragX, dragW;
 	private boolean draggingWin;
 	private int dwx, dwy;
@@ -113,8 +117,13 @@ public class ClickGuiScreen extends Screen {
 		return false;
 	}
 
+	/** Module order in the middle column, from Client > GUI Module Order. */
+	private static String sortMode() {
+		return ClientModule.INSTANCE == null ? "Default" : ClientModule.INSTANCE.guiOrder.get();
+	}
+
 	private List<Module> visible() {
-		String key = tab.name() + "|" + query;
+		String key = tab.name() + "|" + query + "|" + sortMode();
 		if (!key.equals(cacheKey)) {
 			cacheKey = key;
 			cache.clear();
@@ -122,6 +131,8 @@ public class ClickGuiScreen extends Screen {
 			for (Module m : ModuleManager.MODULES) {
 				if (q.isEmpty() ? m.category == tab : matches(m, q)) cache.add(m);
 			}
+			if ("Alphabetical".equals(sortMode())) cache.sort(java.util.Comparator.comparing((Module m) -> m.name));
+			else if ("Enabled First".equals(sortMode())) cache.sort(java.util.Comparator.comparing((Module m) -> !m.isEnabled()));
 		}
 		return cache;
 	}
@@ -152,8 +163,9 @@ public class ClickGuiScreen extends Screen {
 		tipOwner = null;
 
 		if (!left) {
-			if (dragging != null) {
+			if (dragging != null || dragColor != null) {
 				dragging = null;
+				dragColor = null;
 				Config.save();
 			}
 			draggingWin = false;
@@ -228,6 +240,10 @@ public class ClickGuiScreen extends Screen {
 		if (dragging != null && left && dragW > 0) {
 			double frac = Math.max(0, Math.min(1, (mx - dragX) / (double) dragW));
 			dragging.set(dragging.min + frac * (dragging.max - dragging.min));
+		}
+
+		if (dragColor != null && left && dragW > 0) {
+			dragColor.setComponent(dragStrip, (float) Math.max(0, Math.min(1, (mx - dragX) / (double) dragW)));
 		}
 
 		// ---- close with right shift (after it was released once since opening) ----
@@ -463,6 +479,7 @@ public class ClickGuiScreen extends Screen {
 		int viewH = sBottom - sTop;
 		int contentH = 0;
 		for (Setting s : m.settings) contentH += rowHeight(s);
+		contentH += H_RESET;
 		float maxScroll = Math.max(0, contentH - viewH);
 		setTarget = Math.max(0, Math.min(maxScroll, setTarget));
 		setScroll += (setTarget - setScroll) * 0.35f;
@@ -474,6 +491,22 @@ public class ClickGuiScreen extends Screen {
 			int h = rowHeight(s);
 			if (y + h >= sTop && y <= sBottom) drawSetting(g, font, s, rx, y, rw, h, mx, my, sTop, sBottom, acc, acc2);
 			y += h;
+		}
+		// last row: put every option of this module back to its default
+		if (y + H_RESET >= sTop && y <= sBottom) {
+			boolean rh = !consumed && my >= sTop && my < sBottom && inside(mx, my, rx, y + 2, rw, 18);
+			Draw.round(g, rx, y + 2, rw, 18, 4, c(rh ? 0x38FF5566 : 0x1CFFFFFF));
+			String label = "Reset all options";
+			text(g, font, label, rx + rw / 2 - font.width(label) / 2, y + 7, rh ? 0xFFFFB0B8 : 0xFFB8B8CC);
+			if (rh) {
+				tipText = "Puts every option of this module back to its default value.";
+				tipOwner = "resetall";
+				if (leftClick) {
+					for (Setting s2 : m.settings) s2.reset();
+					Config.save();
+					consumed = true;
+				}
+			}
 		}
 		g.disableScissor();
 
@@ -528,6 +561,29 @@ public class ClickGuiScreen extends Screen {
 				dragX = lx;
 				dragW = tw;
 				consumed = true;
+			}
+		} else if (s instanceof ColorSetting cs) {
+			text(g, font, s.name, lx, y + 4, 0xFFE4E4F4);
+			Draw.round(g, re - 28, y + 3, 28, 12, 3, 0xFF000000 | cs.rgb());
+			int tw = re - lx;
+			float[] marks = {cs.hue(), cs.saturation(), cs.brightness()};
+			for (int strip = 0; strip < 3; strip++) {
+				int sy = y + 19 + strip * 10;
+				int segs = 40;
+				for (int i = 0; i < segs; i++) {
+					float f = i / (float) (segs - 1);
+					int rgb = strip == 0 ? Mth.hsvToRgb(f, 1f, 1f) : strip == 1 ? Mth.hsvToRgb(cs.hue(), f, cs.brightness()) : Mth.hsvToRgb(cs.hue(), cs.saturation(), f);
+					g.fill(lx + tw * i / segs, sy, lx + tw * (i + 1) / segs, sy + 6, 0xFF000000 | (rgb & 0xFFFFFF));
+				}
+				int mx2 = lx + Math.round(tw * marks[strip]);
+				g.fill(mx2 - 1, sy - 1, mx2 + 1, sy + 7, 0xFFFFFFFF);
+				if (!consumed && leftClick && inside(mx, my, lx, sy - 2, tw, 10) && my >= clipTop && my < clipBottom) {
+					dragColor = cs;
+					dragStrip = strip;
+					dragX = lx;
+					dragW = tw;
+					consumed = true;
+				}
 			}
 		} else if (s instanceof ModeSetting md) {
 			text(g, font, s.name, lx, y + 5, 0xFFE4E4F4);
@@ -676,6 +732,7 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	private static int rowHeight(Setting s) {
+		if (s instanceof ColorSetting) return H_COLOR;
 		if (s instanceof NumberSetting) return H_NUM;
 		if (s instanceof ModeSetting) return H_MODE;
 		return H_BOOL;

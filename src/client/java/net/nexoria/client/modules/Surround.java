@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.Humanize;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.BlockItem;
@@ -16,6 +17,7 @@ public class Surround extends Module {
 	private final NumberSetting layers = num("Layers", 1, 1, 2, 1);
 	private final BoolSetting diagonals = bool("Diagonals", false);
 	private final BoolSetting floor = bool("Floor", false);
+	private final NumberSetting delayJitter = num("Delay Jitter (ticks)", 0, 0, 10, 1);
 	private final NumberSetting delay = num("Delay (ticks)", 0, 0, 10, 1);
 	private final BoolSetting disableWhenDone = bool("Disable When Done", false);
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -57,7 +59,7 @@ public class Surround extends Module {
 		for (int y = 0; y < layers.getInt(); y++) {
 			for (int[] d : SIDES) if (mc.level.getBlockState(feet.offset(d[0], y, d[1])).canBeReplaced()) anyMissing = true;
 		}
-		if (placed > 0) wait = delay.getInt();
+		if (placed > 0) wait = delay.getInt() + (delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0);
 		if (!anyMissing && disableWhenDone.get()) setEnabled(false);
 	}
 

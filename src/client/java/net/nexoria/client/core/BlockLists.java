@@ -29,6 +29,7 @@ import net.nexoria.client.modules.Xray;
 public final class BlockLists {
 	public static final String XRAY = "xray";
 	public static final String SEARCH = "search";
+	public static final String NUKER = "nuker";
 
 	private static final Map<String, Set<Block>> LISTS = new HashMap<>();
 
@@ -60,7 +61,7 @@ public final class BlockLists {
 		LISTS.put(list, Collections.unmodifiableSet(blocks));
 		Config.save();
 		if (XRAY.equals(list)) Xray.refresh();
-		else BlockSearch.refresh();
+		else if (SEARCH.equals(list)) BlockSearch.refresh();
 	}
 
 	/** Accepts "diamond_ore" or "minecraft:diamond_ore". Returns null if there is no such block. */

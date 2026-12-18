@@ -23,12 +23,15 @@ public class LightLevel extends Module implements Renderable {
 	private final NumberSetting yRange = num("Up/Down Range", 3, 1, 8, 1);
 	private final NumberSetting level = num("Mark Light Up To", 0, 0, 7, 1);
 	private final BoolSetting skipSky = bool("Skip Spots Open To The Sky", true);
-	private final NumberSetting rescan = num("Rescan Every (ticks)", 10, 2, 40, 1);
+	private final NumberSetting rescan = num("Pause Between Sweeps (ticks)", 20, 0, 100, 1);
 	private final NumberSetting maxMarks = num("Max Marks", 400, 50, 2000, 50);
 
 	private volatile List<Mark> marks = new ArrayList<>();
 	private final double[] rect = new double[4];
 	private int timer;
+	private int scanX = Integer.MAX_VALUE;
+	private List<Mark> building = new ArrayList<>();
+	private BlockPos sweepOrigin = BlockPos.ZERO;
 
 	public LightLevel() {
 		super("LightLevel", "Shows where monsters can spawn: dark floor spots near you.", Category.RENDER);
@@ -36,29 +39,30 @@ public class LightLevel extends Module implements Renderable {
 
 	@Override
 	public void onTick() {
-		if (timer-- > 0) return;
-		timer = rescan.getInt();
-		List<Mark> next = new ArrayList<>();
-		BlockPos origin = mc.player.blockPosition();
 		int r = radius.getInt();
+		if (scanX > r) { // between sweeps: wait, then start a new one
+			if (timer-- > 0) return;
+			timer = rescan.getInt();
+			scanX = -r;
+			building = new ArrayList<>();
+			sweepOrigin = mc.player.blockPosition();
+		}
+		// only one x-slab per tick, so the area is refreshed without a single heavy tick
 		int yr = yRange.getInt();
-		scan:
-		for (int x = -r; x <= r; x++) {
-			for (int z = -r; z <= r; z++) {
-				for (int y = -yr; y <= yr; y++) {
-					BlockPos pos = origin.offset(x, y, z);
-					if (!mc.level.getBlockState(pos).isAir() || !mc.level.getBlockState(pos.above()).isAir()) continue;
-					BlockPos below = pos.below();
-					if (!mc.level.getBlockState(below).isFaceSturdy(mc.level, below, Direction.UP)) continue;
-					int light = mc.level.getBrightness(LightLayer.BLOCK, pos);
-					if (light > level.getInt()) continue;
-					if (skipSky.get() && mc.level.canSeeSky(pos)) continue;
-					next.add(new Mark(pos, light == 0 ? 0xFFFF3333 : 0xFFFFC233));
-					if (next.size() >= maxMarks.getInt()) break scan;
-				}
+		for (int z = -r; z <= r && building.size() < maxMarks.getInt(); z++) {
+			for (int y = -yr; y <= yr; y++) {
+				BlockPos pos = sweepOrigin.offset(scanX, y, z);
+				if (!mc.level.getBlockState(pos).isAir() || !mc.level.getBlockState(pos.above()).isAir()) continue;
+				BlockPos below = pos.below();
+				if (!mc.level.getBlockState(below).isFaceSturdy(mc.level, below, Direction.UP)) continue;
+				int light = mc.level.getBrightness(LightLayer.BLOCK, pos);
+				if (light > level.getInt()) continue;
+				if (skipSky.get() && mc.level.canSeeSky(pos)) continue;
+				building.add(new Mark(pos, light == 0 ? 0xFFFF3333 : 0xFFFFC233));
 			}
 		}
-		marks = next;
+		scanX++;
+		if (scanX > r) marks = building;
 	}
 
 	@Override
@@ -77,10 +81,12 @@ public class LightLevel extends Module implements Renderable {
 	@Override
 	protected void onDisable() {
 		marks = new ArrayList<>();
+		scanX = Integer.MAX_VALUE;
 	}
 
 	@Override
 	public void onWorldLeave() {
 		marks = new ArrayList<>();
+		scanX = Integer.MAX_VALUE;
 	}
 }

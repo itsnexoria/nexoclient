@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.Humanize;
 import net.nexoria.client.core.Placer;
 import net.nexoria.client.core.Rotations;
 import net.nexoria.client.setting.ModeSetting;
@@ -43,6 +44,7 @@ public class AutoCrystal extends Module {
 	private final NumberSetting minDamage = num("Min Damage", 5, 1, 40, 1);
 	private final NumberSetting maxSelf = num("Max Self Damage", 6, 1, 40, 1);
 	private final NumberSetting minHealth = num("Min Health", 10, 0, 20, 1);
+	private final NumberSetting delayJitter = num("Delay Jitter (ticks)", 0, 0, 10, 1);
 	private final NumberSetting placeDelay = num("Place Delay (ticks)", 2, 0, 20, 1);
 	private final BoolSetting wallCheck = bool("Wall Check", true);
 	private final BoolSetting rotate = bool("Rotate", false);
@@ -102,7 +104,7 @@ public class AutoCrystal extends Module {
 		if (rotate.get()) Rotations.face(p, best.getBoundingBox().getCenter());
 		mc.gameMode.attack(p, best);
 		p.swing(InteractionHand.MAIN_HAND);
-		timer = delay.getInt();
+		timer = delay.getInt() + jitter();
 		return true;
 	}
 
@@ -181,8 +183,12 @@ public class AutoCrystal extends Module {
 		if (rotate.get()) Rotations.face(p, hitPos);
 		mc.gameMode.useItemOn(p, hand, new BlockHitResult(hitPos, Direction.UP, best, false));
 		p.swing(hand);
-		timer = placeDelay.getInt();
+		timer = placeDelay.getInt() + jitter();
 		restoreSlot(p);
+	}
+
+	private int jitter() {
+		return delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0;
 	}
 
 	private void restoreSlot(LocalPlayer p) {
@@ -198,7 +204,7 @@ public class AutoCrystal extends Module {
 		for (Direction d : Direction.Plane.HORIZONTAL) {
 			BlockPos pos = target.blockPosition().relative(d).below();
 			if (Placer.inReach(pos, range.get()) && Placer.place(pos, slot)) {
-				timer = placeDelay.getInt();
+				timer = placeDelay.getInt() + jitter();
 				return;
 			}
 		}

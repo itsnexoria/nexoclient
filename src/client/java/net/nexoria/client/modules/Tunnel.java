@@ -72,7 +72,7 @@ public class Tunnel extends Module {
 		if (!targets.isEmpty()) {
 			mc.options.keyUp.setDown(false);
 			// nearest slice first, then lowest: clears the floor row before the roof
-			targets.sort(Comparator.comparingDouble((BlockPos b) -> b.distSqr(base)).thenComparingInt(BlockPos::getY));
+			targets.sort(Comparator.comparingDouble((BlockPos b) -> b.distSqr(base)).thenComparingInt((BlockPos b) -> b.getY()));
 			BlockPos best = targets.get(0);
 			if (rotate.get()) Rotations.face(p, Vec3.atCenterOf(best));
 			if (!best.equals(current)) {
