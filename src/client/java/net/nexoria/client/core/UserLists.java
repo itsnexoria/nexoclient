@@ -16,7 +16,7 @@ public final class UserLists {
 	public static final String FILTER = "filter";
 	public static final String AUTOREPLY = "autoreply";
 
-	private static final Map<String, List<String>> LISTS = new HashMap<>();
+	private static final Map<String, List<String>> LISTS = new java.util.concurrent.ConcurrentHashMap<>();
 
 	private UserLists() {}
 
@@ -124,7 +124,11 @@ public final class UserLists {
 		}
 		for (String e : cur) {
 			int bar = e.indexOf('|');
-			Commands.say(KeyUtil.name(Integer.parseInt(e.substring(0, bar))) + " -> " + e.substring(bar + 1));
+			try {
+				Commands.say(KeyUtil.name(Integer.parseInt(e.substring(0, bar))) + " -> " + e.substring(bar + 1));
+			} catch (RuntimeException bad) {
+				Commands.say("\u00a7c(broken entry in the config: " + e + ")");
+			}
 		}
 	}
 }

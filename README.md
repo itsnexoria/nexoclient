@@ -5,7 +5,7 @@ Utility client for CheatSMP. Client-only Fabric mod. A small set of mixins hooks
 ## Build
 Needs JDK 21.
 
-    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.6.jar (not the -sources one)
+    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.7.jar (not the -sources one)
     ./gradlew runClient    # optional: test in a dev client (heavy on RAM)
 
 Low on RAM? Push to GitHub: .github/workflows/build.yml builds the jar for you

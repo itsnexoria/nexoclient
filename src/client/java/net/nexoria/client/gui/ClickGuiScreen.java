@@ -118,12 +118,19 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	/** Module order in the middle column, from Client > GUI Module Order. */
+	/** Changes whenever a module is switched on or off, so the "Enabled First" order stays current. */
+	private static int enabledSignature() {
+		int h = 0;
+		for (Module m : ModuleManager.MODULES) h = h * 31 + (m.isEnabled() ? 1 : 0);
+		return h;
+	}
+
 	private static String sortMode() {
 		return ClientModule.INSTANCE == null ? "Default" : ClientModule.INSTANCE.guiOrder.get();
 	}
 
 	private List<Module> visible() {
-		String key = tab.name() + "|" + query + "|" + sortMode();
+		String key = tab.name() + "|" + query + "|" + sortMode() + "|" + ("Enabled First".equals(sortMode()) ? enabledSignature() : "");
 		if (!key.equals(cacheKey)) {
 			cacheKey = key;
 			cache.clear();

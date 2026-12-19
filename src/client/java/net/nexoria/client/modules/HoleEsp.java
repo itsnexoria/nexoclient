@@ -34,6 +34,7 @@ public class HoleEsp extends Module implements Renderable {
 	private volatile List<Hole> holes = new ArrayList<>();
 	private List<Hole> building = new ArrayList<>();
 	private int scanX = Integer.MAX_VALUE; // next column to scan, spread over many ticks
+	private BlockPos sweepOrigin = BlockPos.ZERO;
 	private final double[] rect = new double[4];
 
 	public HoleEsp() {
@@ -43,16 +44,16 @@ public class HoleEsp extends Module implements Renderable {
 	@Override
 	public void onTick() {
 		int r = range.getInt();
-		BlockPos origin = mc.player.blockPosition();
 		if (scanX > r) { // start a new sweep
 			scanX = -r;
 			building = new ArrayList<>();
+			sweepOrigin = mc.player.blockPosition(); // fixed for the whole sweep, even while you walk
 		}
 		// one x-slab per tick: the whole area is refreshed every 2r+1 ticks without a single heavy tick
 		int yr = yRange.getInt();
 		for (int z = -r; z <= r; z++) {
 			for (int y = -yr; y <= yr; y++) {
-				BlockPos pos = origin.offset(scanX, y, z);
+				BlockPos pos = sweepOrigin.offset(scanX, y, z);
 				Hole h = check(pos);
 				if (h != null && building.size() < maxHoles.getInt()) building.add(h);
 			}

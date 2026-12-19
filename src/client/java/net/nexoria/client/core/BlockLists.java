@@ -31,7 +31,7 @@ public final class BlockLists {
 	public static final String SEARCH = "search";
 	public static final String NUKER = "nuker";
 
-	private static final Map<String, Set<Block>> LISTS = new HashMap<>();
+	private static final Map<String, Set<Block>> LISTS = new java.util.concurrent.ConcurrentHashMap<>();
 
 	private BlockLists() {}
 

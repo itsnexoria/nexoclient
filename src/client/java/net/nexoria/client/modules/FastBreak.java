@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.Commands;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -33,7 +34,11 @@ public class FastBreak extends Module {
 	@Override
 	public void onTick() {
 		if (mc.gameMode == null || mc.player == null) return;
-		MultiPlayerGameModeAccessor gm = (MultiPlayerGameModeAccessor) mc.gameMode;
+		if (!(mc.gameMode instanceof MultiPlayerGameModeAccessor gm)) {
+			Commands.say("\u00a7cFastBreak can't work: its game hook didn't load (check .debug mixins).");
+			setEnabled(false);
+			return;
+		}
 
 		if (removeDelay.get() && gm.nexo$getDestroyDelay() > delayTicks.getInt()) gm.nexo$setDestroyDelay(delayTicks.getInt());
 

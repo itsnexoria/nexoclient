@@ -45,7 +45,11 @@ public final class Events {
 		if (stats) SENT.computeIfAbsent(p.getClass().getSimpleName(), k -> new LongAdder()).increment();
 		if (BYPASS.get() || Minecraft.getInstance().player == null) return true;
 		for (Module m : ModuleManager.MODULES) {
-			if (m.isEnabled() && m instanceof PacketListener l && !l.onSend(p)) return false;
+			try {
+				if (m.isEnabled() && m instanceof PacketListener l && !l.onSend(p)) return false;
+			} catch (Throwable t) {
+				faulted(m, t);
+			}
 		}
 		return true;
 	}
@@ -55,9 +59,19 @@ public final class Events {
 		if (Minecraft.getInstance().player == null) return true;
 		if (p instanceof ClientboundPlayerPositionPacket) rubberband();
 		for (Module m : ModuleManager.MODULES) {
-			if (m.isEnabled() && m instanceof PacketListener l && !l.onReceive(p)) return false;
+			try {
+				if (m.isEnabled() && m instanceof PacketListener l && !l.onReceive(p)) return false;
+			} catch (Throwable t) {
+				faulted(m, t);
+			}
 		}
 		return true;
+	}
+
+	/** A module threw inside a packet hook: log it and switch it off, but let the packet through. */
+	private static void faulted(Module m, Throwable t) {
+		ModuleManager.LOGGER.error("Module {} failed in a packet hook, disabling it", m.name, t);
+		Minecraft.getInstance().execute(() -> m.setEnabled(false));
 	}
 
 	// ------------------------------------------------------------ rubberband guard

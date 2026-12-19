@@ -23,6 +23,7 @@ public final class Debug {
 	private static final List<Hook> HOOKS = List.of(
 		new Hook("Velocity: knockback packets", Entity.class, "nexo$lerpMotion"),
 		new Hook("NoPush", Entity.class, "nexo$push"),
+		new Hook("NoPush (water/lava currents)", net.minecraft.world.entity.player.Player.class, "nexo$noFluidPush"),
 		new Hook("Esp: glow", Entity.class, "nexo$glow"),
 		new Hook("Esp: outline color", Entity.class, "nexo$teamColor"),
 		new Hook("Hitboxes", Entity.class, "nexo$pickRadius"),

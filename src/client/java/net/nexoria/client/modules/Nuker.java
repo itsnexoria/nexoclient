@@ -37,7 +37,7 @@ public class Nuker extends Module {
 	private final BoolSetting noGravel = bool("Skip Falling Blocks", false);
 	private final ModeSetting listUse = mode("List Use", "Off", "Off", "Only These", "Never These");
 	private final BoolSetting autoTool = bool("Auto Tool", true);
-	private final NumberSetting minY = num("Don't Dig Below Y", -64, -64, 320, 1);
+	private final NumberSetting dontDigBelow = num("Don't Dig Below Y", -64, -64, 320, 1);
 	private BlockPos current;
 
 	public Nuker() {
@@ -79,7 +79,7 @@ public class Nuker extends Module {
 					if (mode.is("Ores") && !isOre(state)) continue;
 					if (skipContainers.get() && state.getBlock() instanceof BaseEntityBlock) continue;
 					if (noGravel.get() && state.getBlock() instanceof FallingBlock) continue;
-					if (pos.getY() < minY.getInt()) continue;
+					if (pos.getY() < dontDigBelow.getInt()) continue;
 					if (!listUse.is("Off")) {
 						boolean listed = BlockLists.get(BlockLists.NUKER).contains(state.getBlock());
 						if (listUse.is("Only These") != listed) continue; // Only These keeps listed ones, Never These drops them

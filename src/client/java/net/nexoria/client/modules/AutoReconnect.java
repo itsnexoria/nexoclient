@@ -24,7 +24,7 @@ public class AutoReconnect extends Module {
 	private static int attempts;
 
 	private final NumberSetting waitSeconds = num("Wait (sec)", 5, 1, 120, 1);
-	private final NumberSetting maxAttempts = num("Max Attempts (0 = unlimited)", 0, 0, 50, 1);
+	private final NumberSetting maxAttempts = num("Max Attempts (0 = unlimited)", 10, 0, 50, 1);
 
 	public AutoReconnect() {
 		super("AutoReconnect", "Rejoins the server after a disconnect, with a cancel button on the screen.", Category.CLIENT);

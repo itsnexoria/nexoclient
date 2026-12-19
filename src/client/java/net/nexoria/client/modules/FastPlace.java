@@ -25,6 +25,6 @@ public class FastPlace extends Module {
 			|| held.is(Items.EXPERIENCE_BOTTLE) || held.is(Items.SPLASH_POTION) || held.is(Items.LINGERING_POTION)
 			|| held.is(Items.WIND_CHARGE);
 		boolean allowed = isBlock ? blocks.get() : isThrow ? throwables.get() : other.get();
-		if (allowed) ((MinecraftAccessor) mc).nexo$setRightClickDelay(0);
+		if (allowed && mc instanceof MinecraftAccessor acc) acc.nexo$setRightClickDelay(0);
 	}
 }
