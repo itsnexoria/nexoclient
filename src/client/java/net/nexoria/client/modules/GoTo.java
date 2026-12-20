@@ -1,5 +1,10 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.Placer;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.core.Direction;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,6 +41,11 @@ public class GoTo extends Module implements Renderable {
 	private final BoolSetting humanize = bool("Humanize Turning", true);
 	private final NumberSetting turnSpeed = num("Turn Speed", 0.45, 0.1, 1.0, 0.05);
 	private final BoolSetting showPath = bool("Show Path", true);
+	private final BoolSetting digThrough = bool("Dig Through Blocks When Stuck", false);
+	private final BoolSetting bridge = bool("Bridge Gaps When Stuck", false);
+	private final BoolSetting pillar = bool("Pillar Up When Stuck", false);
+	private final NumberSetting helperTime = num("Stuck Helper Time (ticks)", 400, 40, 2000, 20);
+	private final BoolSetting helperTool = bool("Stuck Helper Picks Tool", true);
 
 	private List<BlockPos> path = new ArrayList<>();
 	private boolean complete;
@@ -44,6 +54,8 @@ public class GoTo extends Module implements Renderable {
 	private int stuck;
 	private Vec3 lastPos = Vec3.ZERO;
 	private int stuckCheck;
+	private int helperBudget;
+	private BlockPos mining;
 	private final double[] a = new double[3];
 	private final double[] b = new double[3];
 
@@ -87,6 +99,8 @@ public class GoTo extends Module implements Renderable {
 		idx = 0;
 		timer = 0;
 		stuck = 0;
+		helperBudget = helperTime.getInt();
+		mining = null;
 		if (mc.player != null) lastPos = mc.player.position();
 		if (target == null) Commands.say("GoTo has no target. Use .goto <x> <y> <z>");
 	}
@@ -114,24 +128,45 @@ public class GoTo extends Module implements Renderable {
 			else stuck = 0;
 			lastPos = p.position();
 		}
+		boolean helper = digThrough.get() || bridge.get() || pillar.get();
 		if (path.isEmpty() || idx >= path.size() || timer-- <= 0 || stuck >= 3) {
 			Pathfinder.Result r = Pathfinder.find(p.blockPosition(), target, maxNodes.getInt(), swim.get(), maxDrop.getInt());
 			path = r.path();
 			complete = r.complete();
 			idx = 0;
 			timer = replan.getInt();
-			stuck = 0;
-			if (path.isEmpty()) {
-				Commands.say("\u00a7cNo path found (blocked, or the area isn't loaded). Stopping.");
+			if (complete) helperBudget = helperTime.getInt(); // a real route exists again, so the helper's time starts over
+			if (stuck >= 3) stuck = helper ? 2 : 0;
+			if (path.isEmpty() && !helper) {
+				Commands.say("\u00a7cNo path found (blocked, or the area isn't loaded). Stopping.  Tip: turn on the dig/bridge options.");
 				target = null;
 				setEnabled(false);
 				return;
 			}
 		}
 
+		// at the end of a partial route (or physically stuck) the helper digs, bridges or pillars the rest of the way
+		boolean pathDone = path.isEmpty() || idx >= path.size();
+		if (helper && ((!complete && pathDone) || stuck >= 2)) {
+			if (helperBudget-- <= 0) {
+				Commands.say("\u00a7cGoTo gave up: the stuck helper ran out of time.");
+				target = null;
+				setEnabled(false);
+				return;
+			}
+			if (runHelper(p)) return;
+		}
+		mining = null;
+		if (pathDone) {
+			timer = 0; // route finished but we're not there yet: plan again next tick
+			release();
+			return;
+		}
+
 		// move on to the next node once we're standing on this one
 		while (idx < path.size() - 1 && nodeReached(p, path.get(idx))) idx++;
 		BlockPos next = path.get(Math.min(idx, path.size() - 1));
+		BlockPos from = idx > 0 ? path.get(idx - 1) : p.blockPosition();
 		Vec3 c = Vec3.atBottomCenterOf(next);
 
 		Vec3 aim = new Vec3(c.x, p.getEyeY(), c.z);
@@ -139,10 +174,95 @@ public class GoTo extends Module implements Renderable {
 		if (f >= 0.99f) Rotations.face(p, aim);
 		else Rotations.smoothHuman(p, aim, f, 0f, humanize.get() ? 0.5f : 0f, humanize.get());
 
+		double hx = next.getX() - from.getX();
+		double hz = next.getZ() - from.getZ();
+		boolean gapJump = Math.sqrt(hx * hx + hz * hz) >= 2.0 && next.getY() <= from.getY(); // two blocks or more in one move = a running jump
+		boolean climbing = p.onClimbable();
+		boolean goingUp = next.getY() > p.blockPosition().getY();
+		boolean goingDown = next.getY() < p.blockPosition().getY();
+
+		mc.options.keyUp.setDown(!(climbing && goingDown)); // sliding down a ladder needs no keys
+		mc.options.keySprint.setDown(sprint.get() || gapJump);
+		mc.options.keyShift.setDown(p.isInWater() && goingDown);
+		boolean jump;
+		if (climbing) jump = goingUp;
+		else if (p.isInWater()) jump = swim.get() && !goingDown;
+		else jump = (goingUp || gapJump || p.horizontalCollision) && p.onGround();
+		mc.options.keyJump.setDown(jump);
+	}
+
+	/**
+	 * Stuck helper: face the goal and clear or build the way. Returns true if it handled this tick.
+	 * Digs through blocks in the way, bridges a missing floor, and pillars up when the goal is above.
+	 */
+	private boolean runHelper(LocalPlayer p) {
+		Vec3 goal = Vec3.atBottomCenterOf(target);
+		double dx = goal.x - p.getX();
+		double dz = goal.z - p.getZ();
+		Direction dir = Direction.getApproximateNearest(dx, 0.0, dz);
+		Rotations.face(p, new Vec3(p.getX() + dir.getStepX() * 2.0, p.getEyeY(), p.getZ() + dir.getStepZ() * 2.0));
+		BlockPos feet = p.blockPosition();
+		BlockPos ahead = feet.relative(dir);
+
+		if (pillar.get() && target.getY() > feet.getY() + 1 && Math.abs(dx) + Math.abs(dz) < 4) {
+			mc.options.keyUp.setDown(false);
+			mc.options.keyJump.setDown(p.onGround());
+			BlockPos below = feet.below();
+			if (!p.onGround() && mc.level.getBlockState(below).canBeReplaced()) {
+				int slot = Placer.findHotbar(s -> s.getItem() instanceof BlockItem);
+				if (slot != -1) Placer.place(below, slot);
+			}
+			return true;
+		}
+
+		if (digThrough.get()) {
+			for (BlockPos cell : new BlockPos[] {ahead, ahead.above()}) {
+				BlockState st = mc.level.getBlockState(cell);
+				if (st.isAir() || st.getCollisionShape(mc.level, cell).isEmpty()) continue;
+				if (!st.getFluidState().isEmpty() || st.getDestroySpeed(mc.level, cell) < 0) continue;
+				mc.options.keyUp.setDown(false);
+				if (helperTool.get()) pickTool(p, st);
+				if (!cell.equals(mining)) {
+					mc.gameMode.startDestroyBlock(cell, Direction.UP);
+					mining = cell;
+				} else {
+					mc.gameMode.continueDestroyBlock(cell, Direction.UP);
+				}
+				p.swing(InteractionHand.MAIN_HAND);
+				return true;
+			}
+		}
+
+		if (bridge.get()) {
+			BlockPos floor = ahead.below();
+			if (mc.level.getBlockState(floor).canBeReplaced() && mc.level.getBlockState(ahead).getCollisionShape(mc.level, ahead).isEmpty()) {
+				int slot = Placer.findHotbar(s -> s.getItem() instanceof BlockItem);
+				if (slot != -1) {
+					mc.options.keyUp.setDown(false);
+					Placer.place(floor, slot);
+					return true;
+				}
+			}
+		}
+
+		// the way is clear: just walk
 		mc.options.keyUp.setDown(true);
 		mc.options.keySprint.setDown(sprint.get());
-		boolean needsJump = next.getY() > p.blockPosition().getY() || (p.horizontalCollision && p.onGround());
-		mc.options.keyJump.setDown(needsJump || (p.isInWater() && swim.get()));
+		mc.options.keyJump.setDown(p.horizontalCollision && p.onGround());
+		return true;
+	}
+
+	private void pickTool(LocalPlayer p, BlockState state) {
+		int bestSlot = p.getInventory().getSelectedSlot();
+		float bestSpeed = p.getInventory().getItem(bestSlot).getDestroySpeed(state);
+		for (int i = 0; i < 9; i++) {
+			float speed = p.getInventory().getItem(i).getDestroySpeed(state);
+			if (speed > bestSpeed) {
+				bestSpeed = speed;
+				bestSlot = i;
+			}
+		}
+		if (bestSlot != p.getInventory().getSelectedSlot()) p.getInventory().setSelectedSlot(bestSlot);
 	}
 
 	private boolean nodeReached(LocalPlayer p, BlockPos n) {
@@ -155,6 +275,7 @@ public class GoTo extends Module implements Renderable {
 		mc.options.keyUp.setDown(false);
 		mc.options.keySprint.setDown(false);
 		mc.options.keyJump.setDown(false);
+		mc.options.keyShift.setDown(false);
 	}
 
 	@Override

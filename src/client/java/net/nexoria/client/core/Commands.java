@@ -71,6 +71,7 @@ public final class Commands {
 			case "modules":
 			case "list": {
 				for (Category c : Category.values()) {
+					if (c == Category.FAVORITES) continue; // a view of other modules, not a category of its own
 					StringBuilder sb = new StringBuilder("\u00a7d" + c.label + "\u00a7f: ");
 					for (Module m : ModuleManager.byCategory(c)) {
 						sb.append(m.isEnabled() ? "\u00a7a" : "\u00a77").append(m.name).append("\u00a7f ");
@@ -91,6 +92,21 @@ public final class Commands {
 			case "xray":
 				BlockLists.command(BlockLists.XRAY, a);
 				break;
+			case "loot":
+				UserLists.itemCommand(UserLists.LOOT, "loot", a);
+				break;
+			case "stash":
+				UserLists.itemCommand(UserLists.STASH, "stash", a);
+				break;
+			case "brew":
+				UserLists.itemCommand(UserLists.BREW, "brew", a);
+				break;
+			case "trade":
+				UserLists.itemCommand(UserLists.TRADE, "trade", a);
+				break;
+			case "sign":
+				UserLists.sign(a);
+				break;
 			case "macro":
 				UserLists.bind(a);
 				break;
@@ -109,6 +125,14 @@ public final class Commands {
 			case "follow":
 				Follow.command(a);
 				break;
+			case "selftest":
+				SelfTest.run();
+				break;
+			case "profiles": {
+				var m2 = net.minecraft.client.Minecraft.getInstance();
+				m2.execute(() -> m2.setScreen(new net.nexoria.client.gui.ProfileScreen(m2.screen)));
+				break;
+			}
 			case "goto":
 				GoTo.command(a);
 				break;
@@ -260,10 +284,14 @@ public final class Commands {
 		say(".bind <module> <key|none>   set a keybind");
 		say(".modules   list all modules (green = on)");
 		say(".friend add|remove|list <name>   friends are never targeted");
+		say(".loot|.stash|.brew|.trade add|remove|list|clear <item>   item lists for ChestStealer, AutoStash, AutoBrew, AutoTrade");
+		say(".sign <line1> | <line2> | <line3> | <line4>   what AutoSign writes");
 		say(".macro <key> <text or /command>, .unmacro <key>, .macros   key macros (turn on the Macros module)");
 		say(".filter add|remove|list|clear <word>   words ChatFilter hides");
 		say(".autoreply add|remove|list|clear <text>   replies ChatFilter sends when you're mentioned");
 		say(".printer list | load <file> | here | origin <x y z> | info | unload   schematic builder (Printer)");
+		say(".selftest   check every module, option and hook from inside the game");
+		say(".profiles   open the profile switcher screen");
 		say(".goto <x> <y> <z> | <x> <z> | stop   walk to coordinates (GoTo)");
 		say(".elytra <x> <z> | highway <+x|-x|+z|-z|+x+z...> | stop   elytra autopilot (ElytraBot)");
 		say(".follow <player>|off   make Follow walk to a player");

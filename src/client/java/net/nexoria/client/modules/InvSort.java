@@ -1,5 +1,8 @@
 package net.nexoria.client.modules;
 
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -20,6 +23,7 @@ import net.nexoria.client.setting.NumberSetting;
 public class InvSort extends Module {
 	private final ModeSetting by = mode("Sort By", "Category", "Category", "Name", "Count");
 	private final BoolSetting includeHotbar = bool("Include Hotbar", false);
+	private final BoolSetting sortContainer = bool("Sort Open Chest Instead", true);
 	private final NumberSetting delay = num("Delay (ticks)", 2, 1, 20, 1);
 	private final NumberSetting jitter = num("Delay Jitter (ticks)", 0, 0, 10, 1);
 	private final BoolSetting autoDisable = bool("Turn Off When Done", true);
@@ -39,16 +43,22 @@ public class InvSort extends Module {
 	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
-		if (mc.gameMode == null || p.containerMenu != p.inventoryMenu) return;
+		AbstractContainerMenu menu = p.containerMenu;
+		boolean container = sortContainer.get() && (menu instanceof ChestMenu || menu instanceof ShulkerBoxMenu);
+		if (mc.gameMode == null || (menu != p.inventoryMenu && !container)) return;
 		if (timer-- > 0) return;
 
 		List<Integer> slots = new ArrayList<>(); // menu slot numbers being sorted
-		for (int i = 9; i < 36; i++) slots.add(i);
-		if (includeHotbar.get()) for (int i = 36; i < 45; i++) slots.add(i);
+		if (container) {
+			for (int i = 0; i < menu.slots.size() - 36; i++) slots.add(i);
+		} else {
+			for (int i = 9; i < 36; i++) slots.add(i);
+			if (includeHotbar.get()) for (int i = 36; i < 45; i++) slots.add(i);
+		}
 
 		List<ItemStack> want = new ArrayList<>();
 		for (int s : slots) {
-			ItemStack st = p.inventoryMenu.getSlot(s).getItem();
+			ItemStack st = menu.getSlot(s).getItem();
 			if (!st.isEmpty()) want.add(st);
 		}
 		want.sort(comparator());
@@ -56,12 +66,12 @@ public class InvSort extends Module {
 		// the target layout: sorted stacks first, empty slots at the end
 		for (int i = 0; i < slots.size(); i++) {
 			ItemStack target = i < want.size() ? want.get(i) : ItemStack.EMPTY;
-			ItemStack have = p.inventoryMenu.getSlot(slots.get(i)).getItem();
+			ItemStack have = menu.getSlot(slots.get(i)).getItem();
 			if (same(have, target)) continue;
 			for (int j = i + 1; j < slots.size(); j++) {
-				ItemStack other = p.inventoryMenu.getSlot(slots.get(j)).getItem();
+				ItemStack other = menu.getSlot(slots.get(j)).getItem();
 				if (!same(other, target)) continue;
-				swap(p, slots.get(i), slots.get(j));
+				swap(p, menu, slots.get(i), slots.get(j));
 				timer = delay.getInt() + (jitter.getInt() > 0 ? Humanize.between(0, jitter.getInt()) : 0);
 				swaps++;
 				return;
@@ -77,8 +87,8 @@ public class InvSort extends Module {
 		return ItemStack.isSameItemSameComponents(a, b);
 	}
 
-	private void swap(LocalPlayer p, int a, int b) {
-		int id = p.inventoryMenu.containerId;
+	private void swap(LocalPlayer p, AbstractContainerMenu menu, int a, int b) {
+		int id = menu.containerId;
 		mc.gameMode.handleInventoryMouseClick(id, b, 0, ClickType.PICKUP, p);
 		mc.gameMode.handleInventoryMouseClick(id, a, 0, ClickType.PICKUP, p);
 		mc.gameMode.handleInventoryMouseClick(id, b, 0, ClickType.PICKUP, p);

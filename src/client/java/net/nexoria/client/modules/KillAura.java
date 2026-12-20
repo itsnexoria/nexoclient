@@ -48,6 +48,8 @@ public class KillAura extends Module {
 	private final BoolSetting walls = bool("Through Walls", true);
 	private final BoolSetting sticky = bool("Sticky Target", false);
 	private final BoolSetting multi = bool("Multi Target", false);
+	private final BoolSetting cycle = bool("Cycle Targets", false);
+	private final NumberSetting cycleHits = num("Hits Per Target", 2, 1, 10, 1);
 	private final NumberSetting maxTargets = num("Max Targets", 3, 2, 10, 1);
 
 	// ---- aiming ----
@@ -73,6 +75,8 @@ public class KillAura extends Module {
 	private final BoolSetting pauseUsing = bool("Pause While Using Item", false);
 
 	private int attackDelay;
+	private int cycleIndex;
+	private int hitsOnCurrent;
 	private Entity current;
 	private Entity randomFor;
 	private double rx, ry, rz;
@@ -119,6 +123,8 @@ public class KillAura extends Module {
 
 		Entity first = cands.get(0);
 		if (sticky.get() && current != null && cands.contains(current)) first = current;
+		// spread the hits over everyone in range instead of always hitting the best target
+		if (cycle.get() && cands.size() > 1) first = cands.get(cycleIndex % cands.size());
 		current = first;
 		lastTarget = first;
 
@@ -160,6 +166,11 @@ public class KillAura extends Module {
 		}
 
 		if (sprintReset.get() && p.isSprinting()) p.setSprinting(false); // re-sprinting after the hit keeps the knockback bonus
+
+		if (cycle.get() && ++hitsOnCurrent >= cycleHits.getInt()) {
+			cycleIndex++;
+			hitsOnCurrent = 0;
+		}
 
 		int base = cooldown.get() ? 0 : Math.max(0, Math.round(20f / maxCps.getFloat()) - 1);
 		attackDelay = base + (jitter.getInt() > 0 ? Humanize.between(0, jitter.getInt()) : 0);

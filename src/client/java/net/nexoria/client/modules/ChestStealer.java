@@ -1,5 +1,8 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.UserLists;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -16,7 +19,7 @@ import net.nexoria.client.setting.ModeSetting;
 import net.nexoria.client.setting.NumberSetting;
 
 public class ChestStealer extends Module {
-	private final ModeSetting filter = mode("Filter", "All", "All", "Valuables", "Gear", "No Junk");
+	private final ModeSetting filter = mode("Filter", "All", "All", "Valuables", "Gear", "No Junk", "My List");
 	private final NumberSetting perTick = num("Items/Tick", 2, 1, 27, 1);
 	private final NumberSetting delay = num("Delay (ticks)", 0, 0, 20, 1);
 	private final NumberSetting delayJitter = num("Delay Jitter (ticks)", 0, 0, 10, 1);
@@ -35,7 +38,8 @@ public class ChestStealer extends Module {
 	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
-		if (mc.gameMode == null || !(p.containerMenu instanceof ChestMenu menu)) {
+		AbstractContainerMenu menu = p.containerMenu;
+		if (mc.gameMode == null || !(menu instanceof ChestMenu || menu instanceof ShulkerBoxMenu)) {
 			timer = 0;
 			backoff = 0;
 			closing = -1;
@@ -59,7 +63,7 @@ public class ChestStealer extends Module {
 		timer = 0;
 		extra = delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0;
 
-		int size = menu.getRowCount() * 9;
+		int size = menu.slots.size() - 36; // everything before the player's own 36 slots
 		List<Integer> slots = new ArrayList<>();
 		for (int i = 0; i < size; i++) {
 			ItemStack st = menu.getSlot(i).getItem();
@@ -88,6 +92,7 @@ public class ChestStealer extends Module {
 
 	private boolean wanted(ItemStack st) {
 		if (filter.is("All")) return true;
+		if (filter.is("My List")) return UserLists.hasItem(UserLists.LOOT, st);
 		String id = BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
 		boolean junk = id.equals("rotten_flesh") || id.equals("spider_eye") || id.equals("poisonous_potato") || id.equals("dirt")
 			|| id.equals("cobblestone") || id.equals("gravel") || id.equals("sand") || id.equals("netherrack") || id.equals("stick") || id.equals("string");

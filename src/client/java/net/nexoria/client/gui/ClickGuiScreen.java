@@ -108,9 +108,14 @@ public class ClickGuiScreen extends Screen {
 		g.drawString(font, s, x, y, c(color), true);
 	}
 
-	/** A module matches a search if its name, or the name of any of its settings, contains the text. */
+	/** Favorites is a virtual tab holding every module you ticked "Favorite" on. */
+	private static boolean inTab(Module m, Category c) {
+		return c == Category.FAVORITES ? m.favorite.get() : m.category == c;
+	}
+
+	/** A module matches a search by its name, category, description or the name of any of its settings. */
 	private static boolean matches(Module m, String q) {
-		if (m.name.toLowerCase().contains(q)) return true;
+		if (m.name.toLowerCase().contains(q) || m.category.label.toLowerCase().contains(q) || m.description.toLowerCase().contains(q)) return true;
 		for (Setting s : m.settings) {
 			if (s.name.toLowerCase().contains(q)) return true;
 		}
@@ -136,7 +141,7 @@ public class ClickGuiScreen extends Screen {
 			cache.clear();
 			String q = query.toLowerCase();
 			for (Module m : ModuleManager.MODULES) {
-				if (q.isEmpty() ? m.category == tab : matches(m, q)) cache.add(m);
+				if (q.isEmpty() ? inTab(m, tab) : matches(m, q)) cache.add(m);
 			}
 			if ("Alphabetical".equals(sortMode())) cache.sort(java.util.Comparator.comparing((Module m) -> m.name));
 			else if ("Enabled First".equals(sortMode())) cache.sort(java.util.Comparator.comparing((Module m) -> !m.isEnabled()));
@@ -301,7 +306,7 @@ public class ClickGuiScreen extends Screen {
 			text(g, font, cat.label, x0 + 16, ty + 6, sel ? 0xFFFFFFFF : 0xFF9A9AB4);
 
 			int on = 0;
-			for (Module m : ModuleManager.MODULES) if (m.category == cat && m.isEnabled()) on++;
+			for (Module m : ModuleManager.MODULES) if (inTab(m, cat) && m.isEnabled()) on++;
 			if (on > 0) {
 				String n = String.valueOf(on);
 				int cw = font.width(n) + 8;
@@ -359,7 +364,9 @@ public class ClickGuiScreen extends Screen {
 		int scroll = Math.round(listScroll);
 
 		if (list.isEmpty()) {
-			text(g, font, "No modules found", midX + PAD + 4, listTop + 8, 0xFF6E6E8A);
+			boolean emptyFavorites = tab == Category.FAVORITES && query.isEmpty();
+			text(g, font, emptyFavorites ? "Nothing pinned yet" : "No modules found", midX + PAD + 4, listTop + 8, 0xFF6E6E8A);
+			if (emptyFavorites) text(g, font, "Tick Favorite in a module's options", midX + PAD + 4, listTop + 20, 0xFF6E6E8A);
 			return;
 		}
 

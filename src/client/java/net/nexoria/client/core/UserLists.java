@@ -15,6 +15,11 @@ public final class UserLists {
 	public static final String BINDS = "binds";
 	public static final String FILTER = "filter";
 	public static final String AUTOREPLY = "autoreply";
+	public static final String LOOT = "loot";
+	public static final String STASH = "stash";
+	public static final String BREW = "brew";
+	public static final String TRADE = "trade";
+	public static final String SIGN = "sign";
 
 	private static final Map<String, List<String>> LISTS = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -80,6 +85,90 @@ public final class UserLists {
 			default:
 				Commands.say("Usage: " + cmd + " add|remove|list|clear <text>");
 		}
+	}
+
+	/** Item id for a stack, like "minecraft:diamond". */
+	public static String idOf(net.minecraft.world.item.ItemStack s) {
+		return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
+	}
+
+	/** True if the stack's item is in the named item list. An empty list matches nothing. */
+	public static boolean hasItem(String list, net.minecraft.world.item.ItemStack s) {
+		if (s.isEmpty()) return false;
+		return get(list).contains(idOf(s));
+	}
+
+	/** Turns "diamond" into "minecraft:diamond" and checks that such an item exists; null if not. */
+	private static String itemId(String text) {
+		try {
+			String t = text.trim().toLowerCase();
+			net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.parse(t.contains(":") ? t : "minecraft:" + t);
+			return net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id) ? id.toString() : null;
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	/** ".loot|.stash|.brew|.trade add|remove|list|clear <item...>" - no name means the item in your hand. */
+	public static void itemCommand(String list, String label, String[] a) {
+		String cmd = "." + label;
+		if (a.length < 2) {
+			Commands.say("Usage: " + cmd + " add <item...>, " + cmd + " remove <item...>, " + cmd + " list, " + cmd + " clear   (no name = the item in your hand)");
+			return;
+		}
+		List<String> cur = new ArrayList<>(get(list));
+		String sub = a[1].toLowerCase();
+		if (sub.equals("list")) {
+			Commands.say(cur.isEmpty() ? "The " + label + " list is empty." : label + " list (" + cur.size() + "): " + String.join(", ", cur));
+		} else if (sub.equals("clear")) {
+			set(list, new ArrayList<>());
+			Commands.say("Cleared the " + label + " list.");
+		} else if (sub.equals("add") || sub.equals("remove") || sub.equals("del")) {
+			List<String> ids = new ArrayList<>();
+			if (a.length > 2) {
+				for (int i = 2; i < a.length; i++) {
+					String id = itemId(a[i]);
+					if (id == null) {
+						Commands.say("\u00a7cUnknown item '" + a[i] + "'.");
+						return;
+					}
+					ids.add(id);
+				}
+			} else {
+				var mc = net.minecraft.client.Minecraft.getInstance();
+				if (mc.player == null || mc.player.getMainHandItem().isEmpty()) {
+					Commands.say("\u00a7cHold an item, or give a name.");
+					return;
+				}
+				ids.add(idOf(mc.player.getMainHandItem()));
+			}
+			int changed = 0;
+			for (String id : ids) {
+				if (sub.equals("add") ? (!cur.contains(id) && cur.add(id)) : cur.remove(id)) changed++;
+			}
+			set(list, cur);
+			Commands.say((sub.equals("add") ? "Added " : "Removed ") + changed + " item(s). " + cur.size() + " in the " + label + " list.");
+		} else {
+			Commands.say("Usage: " + cmd + " add|remove|list|clear <item...>");
+		}
+	}
+
+	/** ".sign <line1> | <line2> | <line3> | <line4>" sets what AutoSign writes. ".sign clear" stops it. */
+	public static void sign(String[] a) {
+		if (a.length < 2) {
+			Commands.say("Usage: .sign <line1> | <line2> | <line3> | <line4>   or   .sign clear");
+			return;
+		}
+		if (a[1].equalsIgnoreCase("clear")) {
+			set(SIGN, new ArrayList<>());
+			Commands.say("AutoSign text cleared.");
+			return;
+		}
+		String[] parts = String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)).split("\\|", -1);
+		List<String> lines = new ArrayList<>();
+		for (int i = 0; i < 4; i++) lines.add(i < parts.length ? parts[i].trim() : "");
+		set(SIGN, lines);
+		Commands.say("AutoSign text set (turn on the AutoSign module): " + String.join(" / ", lines));
 	}
 
 	/** ".macro <key> <text>" - pressing the key sends the text (or runs it as a command if it starts with /). */

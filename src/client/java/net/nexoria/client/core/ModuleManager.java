@@ -54,6 +54,12 @@ import net.nexoria.client.modules.Xray;
 import net.nexoria.client.modules.Zoom;
 import net.nexoria.client.modules.AntiAFK;
 import net.nexoria.client.modules.AutoEat;
+import net.nexoria.client.modules.AutoTrade;
+import net.nexoria.client.modules.AutoStash;
+import net.nexoria.client.modules.AutoSign;
+import net.nexoria.client.modules.AutoBrew;
+import net.nexoria.client.modules.AutoEnchant;
+import net.nexoria.client.modules.AnvilHelper;
 import net.nexoria.client.modules.GoTo;
 import net.nexoria.client.modules.ElytraBot;
 import net.nexoria.client.modules.HoleEsp;
@@ -206,6 +212,12 @@ public final class ModuleManager {
 		MODULES.add(new AutoWeb());
 		MODULES.add(new AutoMine());
 		MODULES.add(new Printer());
+		MODULES.add(new AutoTrade());
+		MODULES.add(new AutoStash());
+		MODULES.add(new AutoSign());
+		MODULES.add(new AutoBrew());
+		MODULES.add(new AutoEnchant());
+		MODULES.add(new AnvilHelper());
 		MODULES.add(new WaypointsModule());
 		MODULES.add(new Radar());
 		// Player

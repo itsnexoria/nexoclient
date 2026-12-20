@@ -5,7 +5,7 @@ Utility client for CheatSMP. Client-only Fabric mod. A small set of mixins hooks
 ## Build
 Needs JDK 21.
 
-    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.7.jar (not the -sources one)
+    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.0.jar (not the -sources one)
     ./gradlew runClient    # optional: test in a dev client (heavy on RAM)
 
 Low on RAM? Push to GitHub: .github/workflows/build.yml builds the jar for you
@@ -31,7 +31,7 @@ Movement: GoTo, ElytraBot, Freecam, EntitySpeed, Follow, Flight, Speed, Step, Hi
           SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack,
           Blink, NoClip, AntiVoid, ReverseStep, InvMove
 Render: HoleEsp, BreakEsp, TargetHud, Trajectories, ChunkBorders, LightLevel, Esp, BoxEsp, Tracers, Nametags, StorageEsp, BlockSearch, Waypoints, Radar, Fullbright, Xray, Zoom, NoRender
-Player: AutoMine, Printer, AutoBuild, InvSort, AutoFarm, TreeFeller, Tunnel, Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
+Player: AutoTrade, AutoStash, AutoSign, AutoBrew, AutoEnchant, AnvilHelper, AutoMine, Printer, AutoBuild, InvSort, AutoFarm, TreeFeller, Tunnel, Scaffold, Nuker, FastBreak, ChestStealer, AutoEat, AutoTool, AutoArmor, AutoReplenish, InventoryCleaner, XCarry, AutoFish,
         FastPlace, AutoRespawn, AntiAFK
 Client: Client (HUD + theme), AutoReconnect, EntityLogger, Macros, ChatFilter, PacketLogger, ChatLogger, Panic (END key = everything off)
 
@@ -55,6 +55,10 @@ See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in 
     .filter add|remove|list|clear <word>      words ChatFilter hides
     .autoreply add|remove|list|clear <text>   replies ChatFilter sends when you are mentioned
     .follow <player>|off                      who Follow walks after
+    .loot|.stash|.brew|.trade add|remove|list|clear <item>   item lists (ChestStealer, AutoStash, AutoBrew, AutoTrade)
+    .sign <l1> | <l2> | <l3> | <l4>              what AutoSign writes
+    .selftest                                  check every module, option and hook from inside the game
+    .profiles                                  open the profile switcher screen
     .goto <x> <y> <z> | <x> <z> | stop          walk to coordinates (GoTo)
     .elytra <x> <z> | highway <dir> | stop     elytra autopilot (ElytraBot)
     .printer list|load <file>|here|origin|info|unload   build a schematic (Printer)
@@ -75,3 +79,15 @@ Copy any file in modules/, extend Module, add it in ModuleManager.init(). That's
 - Flight needs allow-flight=true in server.properties
 - Step/Speed can rubber-band because the vanilla server re-checks movement
   (needs a small server-side mod to relax; planned along with licensing)
+
+## Documentation
+
+Every module, option (with default, range and explanation) and command is documented in
+[docs/MODULES.md](docs/MODULES.md) and [docs/COMMANDS.md](docs/COMMANDS.md). Both are generated from the source by
+`python3 tools/gen_docs.py`, so re-run that after changing modules.
+
+## Tests
+
+`bash tools/tests/run-tests.sh` checks the pathfinder (flat ground, walls, ledges, drops, gaps, ladders, water, lava),
+the schematic reader (.schem, .litematic, .nbt) and the color picker maths. It needs only a JDK and python3, no Minecraft.
+In-game, `.selftest` checks every module, option and game hook.

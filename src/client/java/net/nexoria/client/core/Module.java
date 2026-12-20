@@ -24,6 +24,8 @@ public abstract class Module {
 	public final BoolSetting holdBind = new BoolSetting("Hold Bind", false);
 	/** Untick to keep this module out of the on-screen module list. */
 	public final BoolSetting showInList = new BoolSetting("Show In List", true);
+	/** Tick to pin this module to the Favorites tab of the menu. */
+	public final BoolSetting favorite = new BoolSetting("Favorite", false);
 
 	private volatile boolean enabled;
 	private int key = -1; // GLFW key code, -1 = unbound
@@ -38,6 +40,7 @@ public abstract class Module {
 		this.category = category;
 		settings.add(holdBind);
 		settings.add(showInList);
+		settings.add(favorite);
 	}
 
 	public boolean isEnabled() {

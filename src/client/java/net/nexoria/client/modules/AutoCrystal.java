@@ -47,6 +47,8 @@ public class AutoCrystal extends Module {
 	private final NumberSetting delayJitter = num("Delay Jitter (ticks)", 0, 0, 10, 1);
 	private final NumberSetting placeDelay = num("Place Delay (ticks)", 2, 0, 20, 1);
 	private final BoolSetting wallCheck = bool("Wall Check", true);
+	private final BoolSetting predict = bool("Predict Target Movement", true);
+	private final NumberSetting predictTicks = num("Prediction (ticks)", 2, 1, 8, 1);
 	private final BoolSetting rotate = bool("Rotate", false);
 	private final BoolSetting switchBack = bool("Switch Back", true);
 	private final BoolSetting autoObsidian = bool("Auto Obsidian", false);
@@ -91,7 +93,7 @@ public class AutoCrystal extends Module {
 			// a crystal behind a wall can't be hit reliably, so skip it unless it's right next to you
 			if (wallCheck.get() && c.distanceTo(p) > 3.0 && !p.hasLineOfSight(c)) continue;
 			Vec3 center = c.position();
-			float dt = Damage.crystal(center, target);
+			float dt = Damage.crystal(center.subtract(lead(target)), target);
 			float ds = Damage.crystal(center, p);
 			if (dt < minDamage.get() || !safe(p, ds)) continue;
 			float score = dt - ds * 0.5f;
@@ -164,7 +166,7 @@ public class AutoCrystal extends Module {
 		for (int i = 0; i < Math.min(20, bases.size()); i++) {
 			BlockPos b = bases.get(i);
 			Vec3 center = new Vec3(b.getX() + 0.5, b.getY() + 1.0, b.getZ() + 0.5);
-			float dt = Damage.crystal(center, target);
+			float dt = Damage.crystal(center.subtract(lead(target)), target);
 			if (dt < minDamage.get()) continue;
 			float ds = Damage.crystal(center, p);
 			if (!safe(p, ds)) continue;
@@ -185,6 +187,12 @@ public class AutoCrystal extends Module {
 		p.swing(hand);
 		timer = placeDelay.getInt() + jitter();
 		restoreSlot(p);
+	}
+
+	/** How far the target is expected to move before the crystal goes off. Shifting the blast the other way is the same as moving them. */
+	private Vec3 lead(Player target) {
+		if (!predict.get()) return Vec3.ZERO;
+		return new Vec3(target.getX() - target.xo, 0, target.getZ() - target.zo).scale(predictTicks.get());
 	}
 
 	private int jitter() {

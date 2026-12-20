@@ -1,5 +1,8 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.PacketListener;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
@@ -11,7 +14,7 @@ import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.ModeSetting;
 import net.nexoria.client.setting.NumberSetting;
 
-public class AutoTotem extends Module {
+public class AutoTotem extends Module implements PacketListener {
 	private final ModeSetting mode = mode("Mode", "Offhand", "Offhand", "Hotbar");
 	private final NumberSetting hotbarSlot = num("Hotbar Slot", 9, 1, 9, 1);
 	private final NumberSetting health = num("Equip Below Health", 20, 1, 20, 1);
@@ -20,6 +23,8 @@ public class AutoTotem extends Module {
 	private final BoolSetting predictFall = bool("Predict Fall Damage", true);
 	private final BoolSetting onlyEmpty = bool("Only If Offhand Empty", false);
 	private final BoolSetting pauseUsing = bool("Pause While Using Item", false);
+	private final BoolSetting instantReequip = bool("Instant Re-equip After Pop", true);
+	private volatile boolean popped;
 	private int extra;
 	private int timer;
 
@@ -59,7 +64,7 @@ public class AutoTotem extends Module {
 		boolean lowHealth = hp <= health.get();
 		// a fall that would kill you counts as "low" too
 		boolean deadlyFall = predictFall.get() && p.fallDistance > 3.0 && hp <= (float) (p.fallDistance - 3.0);
-		if (!lowHealth && !deadlyFall) return;
+		if (!lowHealth && !deadlyFall && !popped) return;
 		if (!ready()) return;
 
 		for (int i = 9; i <= 44; i++) { // 9-35 main inventory, 36-44 hotbar
@@ -71,7 +76,21 @@ public class AutoTotem extends Module {
 		}
 	}
 
+	/** Our own totem popped (event 35): the next totem goes in with no delay at all. */
+	@Override
+	public boolean onReceive(Packet<?> packet) {
+		if (instantReequip.get() && packet instanceof ClientboundEntityEventPacket e && e.getEventId() == 35 && mc.level != null && mc.player != null
+			&& e.getEntity(mc.level) == mc.player) {
+			popped = true;
+		}
+		return true;
+	}
+
 	private boolean ready() {
+		if (popped) {
+			popped = false;
+			return true;
+		}
 		if (timer < delay.getInt() + extra) {
 			timer++;
 			return false;

@@ -5,7 +5,8 @@ public enum Category {
 	MOVEMENT("Movement"),
 	RENDER("Render"),
 	PLAYER("Player"),
-	CLIENT("Client");
+	CLIENT("Client"),
+	FAVORITES("Favorites");
 
 	public final String label;
 
