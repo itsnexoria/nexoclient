@@ -453,6 +453,15 @@ Flies to coordinates with an elytra and fireworks. Use .elytra <x> <z> or .elytr
 | Start Landing Within | Number | 60  (20 to 300, step 10) | How far from the target it starts descending. |
 | Auto Takeoff | On/off | on | Jumps and starts gliding by itself. |
 
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Fly To Coordinates...**: Flies there with your elytra and fireworks.
+- **Highway East (+X)**: Flies in a straight line toward +X, for Nether highways.
+- **Highway West (-X)**: Flies in a straight line toward -X.
+- **Highway South (+Z)**: Flies in a straight line toward +Z.
+- **Highway North (-Z)**: Flies in a straight line toward -Z.
+- **Stop Flying**: Cancels the flight.
+
 ### ElytraFly
 
 Control your elytra: W = fly forward, Space/Shift = up/down. Jump in the air to take off.
@@ -524,6 +533,11 @@ Follows a player. Set who with .follow <name>.
 | Turn Speed | Number | 0.5  (0.1 to 1.0, step 0.05) | How fast your view turns toward the player. |
 | Humanize Turning | On/off | on | Adds small natural wobble to turns and the odd hop while running. |
 
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Follow Player...**: Choose who to follow, then turn Follow on.
+- **Stop Following**: Forgets the player.
+
 ### Freecam
 
 Look around freely. Your real character stays put as far as the server can tell.
@@ -569,6 +583,11 @@ Walks to coordinates. Use .goto <x> <y> <z>, .goto <x> <z> or .goto stop.
 | Pillar Up When Stuck | On/off | off | When the goal is above you, jumps and places blocks under you to climb. |
 | Stuck Helper Time (ticks) | Number | 400  (40 to 2000, step 20) | How long the dig/bridge/pillar helper may work before GoTo gives up. |
 | Stuck Helper Picks Tool | On/off | on | Switches to the fastest tool while digging. |
+
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Go To Coordinates...**: Walks to the coordinates you type. Leave Y empty to ignore height.
+- **Stop Walking**: Cancels the current trip.
 
 ### HighJump
 
@@ -800,6 +819,16 @@ Highlights the blocks you pick with .search add <block> through walls.
 | Exposed Only | On/off | off | Only shows blocks that touch air or another see-through block, so buried ones are skipped. |
 | Tracers | On/off | off | Draws a line from the bottom of the screen to each match. |
 | Show Count | On/off | on | Shows how many blocks were found. |
+
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Block...**: Add a block to the 
+- **Add The Block I'm Looking At**: Adds the block your crosshair is on.
+- **Remove Block...**: Take a block off the list.
+- **Find A Block Name...**: Search block names, in case you're not sure how one is spelled.
+- **Add A Preset...**: Adds a whole group at once: ores, valuables, storage, redstone or nether.
+- **Show The List**: Prints the list in chat.
+- **Clear The List**: Removes every block from the list.
 
 ### BoxEsp
 
@@ -1047,6 +1076,16 @@ Hides almost every block so you can see ores. Toggling reloads chunks.
 | Custom Blocks Only | On/off | off | Shows only your .xray list and hides all the built-in ore options. |
 | Night Vision | On/off | on | Keeps night vision on while Xray is active, so ores in dark caves are visible. |
 
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Block...**: Add a block to the 
+- **Add The Block I'm Looking At**: Adds the block your crosshair is on.
+- **Remove Block...**: Take a block off the list.
+- **Find A Block Name...**: Search block names, in case you're not sure how one is spelled.
+- **Add A Preset...**: Adds a whole group at once: ores, valuables, storage, redstone or nether.
+- **Show The List**: Prints the list in chat.
+- **Clear The List**: Removes every block from the list.
+
 ### Zoom
 
 Zoom in like a spyglass. Bind it to a key and toggle.
@@ -1108,6 +1147,14 @@ Fuels, fills and runs a brewing stand when you open it. Ingredient: .brew add <i
 | Add Blaze Powder | On/off | on | Puts blaze powder in the fuel slot when it's empty. |
 | Take Finished Potions | On/off | on | Takes the potions out when the brew is done. |
 | Turn Off After Collecting | On/off | on | Switches itself off after one batch, so it doesn't brew your finished potions again. |
+
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Item...**: Add an item to the 
+- **Add The Item In My Hand**: Adds whatever you are holding.
+- **Remove Item...**: Take an item off the list.
+- **Show The List**: Prints the list in chat.
+- **Clear The List**: Removes every item from the list.
 
 ### AutoBuild
 
@@ -1237,6 +1284,11 @@ Writes the text for you when a sign editor opens. Set it with .sign, or repeat y
 |---|---|---|---|
 | Text | Choice | From .sign  (one of: From .sign, Repeat Last Sign) | From .sign writes the lines you set with .sign. Repeat Last Sign copies the last sign you wrote by hand. |
 
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Set Sign Text...**: The four lines AutoSign writes.
+- **Clear Sign Text**: Stops AutoSign from writing anything.
+
 ### AutoStash
 
 Moves your chosen items into the chest or shulker box you open. Set them with .stash add <item>.
@@ -1248,6 +1300,14 @@ Moves your chosen items into the chest or shulker box you open. Set them with .s
 | Delay (ticks) | Number | 1  (0 to 20, step 1) | Ticks to wait between actions. 20 ticks = 1 second. Lower is faster. |
 | Delay Jitter (ticks) | Number | 0  (0 to 10, step 1) | Adds a random extra delay of up to this many ticks, so the timing isn't perfectly regular. |
 | Auto Close | On/off | off | Closes the container when there is nothing left to store or it's full. |
+
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Item...**: Add an item to the 
+- **Add The Item In My Hand**: Adds whatever you are holding.
+- **Remove Item...**: Take an item off the list.
+- **Show The List**: Prints the list in chat.
+- **Clear The List**: Removes every item from the list.
 
 ### AutoTool
 
@@ -1272,6 +1332,14 @@ Open a villager and it trades for you. Set wanted items with .trade add <item>.
 | Max Trades (0 = unlimited) | Number | 0  (0 to 500, step 1) | Stops after this many trades in one visit. |
 | Close When Nothing Left | On/off | on | Closes the villager screen when no wanted trade is left or your inventory is full. |
 
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Item...**: Add an item to the 
+- **Add The Item In My Hand**: Adds whatever you are holding.
+- **Remove Item...**: Take an item off the list.
+- **Show The List**: Prints the list in chat.
+- **Clear The List**: Removes every item from the list.
+
 ### ChestStealer
 
 Grabs everything (or just what you want) from an opened chest.
@@ -1285,6 +1353,14 @@ Grabs everything (or just what you want) from an opened chest.
 | Random Order | On/off | off | Takes items in a random order instead of top to bottom. |
 | Auto Close | On/off | off | Closes the chest when it's empty or your inventory is full. |
 | Close Delay (ticks) | Number | 3  (0 to 20, step 1) | Ticks to wait before auto closing. |
+
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Item...**: Add an item to the 
+- **Add The Item In My Hand**: Adds whatever you are holding.
+- **Remove Item...**: Take an item off the list.
+- **Show The List**: Prints the list in chat.
+- **Clear The List**: Removes every item from the list.
 
 ### FastBreak
 
@@ -1360,6 +1436,16 @@ Breaks blocks around you. All = anything, Flat = only at/above your feet, Smash 
 | Auto Tool | On/off | on | Switches to the fastest tool for each block. |
 | Don't Dig Below Y | Number | -64  (-64 to 320, step 1) | Never breaks blocks below this height. |
 
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Block...**: Add a block to the 
+- **Add The Block I'm Looking At**: Adds the block your crosshair is on.
+- **Remove Block...**: Take a block off the list.
+- **Find A Block Name...**: Search block names, in case you're not sure how one is spelled.
+- **Add A Preset...**: Adds a whole group at once: ores, valuables, storage, redstone or nether.
+- **Show The List**: Prints the list in chat.
+- **Clear The List**: Removes every block from the list.
+
 ### Printer
 
 Builds a loaded schematic. Use .printer load <file> and .printer here, then turn this on.
@@ -1374,6 +1460,14 @@ Builds a loaded schematic. Use .printer load <file> and .printer here, then turn
 | Pull Blocks From Inventory | On/off | on | Moves needed blocks from your inventory into your last hotbar slot. |
 | Show Missing Blocks | On/off | on | Outlines blocks that still need to be placed. |
 | Ghost Blocks Shown | Number | 120  (20 to 400, step 20) | How many outlines are drawn at once. |
+
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **List Schematics**: Shows the files in your schematics folder.
+- **Load Schematic...**: Loads a .schem, .litematic or .nbt file from the schematics folder.
+- **Set Origin Here**: The schematic's corner will be built where you stand.
+- **Show Info**: Prints what is loaded and where it will be built.
+- **Unload**: Forgets the loaded schematic.
 
 ### Scaffold
 
@@ -1455,6 +1549,14 @@ Hides spam and unwanted chat lines; optional auto-reply when someone says your n
 | Reply Cooldown (sec) | Number | 30  (5 to 300, step 5) | Minimum time between auto replies. |
 | Reply Delay (ticks) | Number | 40  (10 to 200, step 5) | How long it waits before replying, plus a little random extra, like typing. |
 
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Filter Word...**: Chat lines containing this word are hidden.
+- **Remove Filter Word...**: Stops hiding a word.
+- **Show Filter Words**: Prints the list in chat.
+- **Add Auto-Reply...**: A message that may be sent when someone says your name.
+- **Show Auto-Replies**: Prints the list in chat.
+
 ### ChatLogger
 
 Writes every chat message to logs/nexoclient-chat.log.
@@ -1490,6 +1592,17 @@ HUD and theme options.
 | Anti-Rubberband | On/off | on | Turns off Flight, Speed and similar modules when the server keeps teleporting you back. |
 | Toggle Messages | On/off | on | Shows a notification when you turn a module on or off. |
 
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Open Profile Switcher**: Load, overwrite or create saved setups.
+- **Save Profile For This Server**: Saves your setup under this server's address. Turn on Auto Profile Per Server to load it on join.
+- **Add Friend...**: Friends are never targeted by combat modules.
+- **Remove Friend...**: Takes a player off your friends list.
+- **Show Friends**: Prints your friends list in chat.
+- **Run Self-Test**: Checks every module, option and game hook from inside the game.
+- **Show Enabled Modules**: Prints every module and whether it's on.
+- **Show All Commands**: Prints the list of chat commands.
+
 ### EntityLogger
 
 Alerts when players enter or leave range and when valuable items drop nearby.
@@ -1511,6 +1624,12 @@ Press a key to send a chat message or run a command. Set them with .macro <key> 
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | Cooldown (ticks) | Number | 10  (0 to 200, step 1) | Minimum ticks between uses. |
+
+**Buttons** (at the bottom of the options, the same as the chat commands):
+
+- **Add Macro...**: Pressing the key sends the text, or runs it as a command if it starts with /.
+- **Remove Macro...**: Removes the macro on a key.
+- **Show Macros**: Prints every macro in chat.
 
 ### PacketLogger
 

@@ -91,3 +91,10 @@ Every module, option (with default, range and explanation) and command is docume
 `bash tools/tests/run-tests.sh` checks the pathfinder (flat ground, walls, ledges, drops, gaps, ladders, water, lava),
 the schematic reader (.schem, .litematic, .nbt) and the color picker maths. It needs only a JDK and python3, no Minecraft.
 In-game, `.selftest` checks every module, option and game hook.
+
+## Command buttons
+
+Every chat command also has buttons in the menu, at the bottom of the options of the module it belongs to
+(for example GoTo has *Go To Coordinates...*, Xray has *Add Block...*, Printer has *Load Schematic...*). Buttons that need
+something typed open a small dialog. The result of a command shows in the menu's footer. The *Client* module has
+buttons for profiles, friends, the self-test and the module list.

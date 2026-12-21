@@ -1,5 +1,7 @@
 package net.nexoria.client.gui;
 
+import net.nexoria.client.core.Commands;
+import net.nexoria.client.setting.ActionSetting;
 import net.nexoria.client.setting.ColorSetting;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,7 +42,7 @@ public class ClickGuiScreen extends Screen {
 	private static final int ROW = 22;
 	private static final int FOOT = 20;
 	private static final int PAD = 8;
-	private static final int H_BOOL = 20, H_MODE = 20, H_NUM = 30, H_BIND = 20, H_COLOR = 52, H_RESET = 26;
+	private static final int H_BOOL = 20, H_MODE = 20, H_NUM = 30, H_BIND = 20, H_COLOR = 52, H_RESET = 26, H_ACTION = 24;
 
 	private static Category tab = Category.COMBAT;
 	private static Module selected;
@@ -548,7 +550,16 @@ public class ClickGuiScreen extends Screen {
 			consumed = true;
 		}
 
-		if (s instanceof BoolSetting b) {
+		if (s instanceof ActionSetting act) {
+			// a button: runs a command (or opens a dialog that asks for its input)
+			Draw.round(g, rx + 4, y + 2, rw - 8, h - 6, 5, c(hover ? 0x44FFFFFF : 0x22FFFFFF));
+			int lw = font.width(act.name);
+			text(g, font, act.name, rx + rw / 2 - lw / 2, y + h / 2 - 5, hover ? 0xFFFFFFFF : 0xFFD0D0E4);
+			if (hover && leftClick && !consumed) {
+				consumed = true;
+				Minecraft.getInstance().execute(act.run); // after this frame, so a dialog opening can't interfere with drawing
+			}
+		} else if (s instanceof BoolSetting b) {
 			float t = smooth(s, b.get() ? 1f : 0f);
 			text(g, font, s.name, lx, y + 5, 0xFFE4E4F4);
 			drawSwitch(g, re - 22, y + 4, t, acc);
@@ -645,6 +656,14 @@ public class ClickGuiScreen extends Screen {
 		text(g, font, right, rightX0, fy + 2, rightColor);
 
 		int avail = rightX0 - 12 - (midX + PAD);
+		// the result of the last command (from a button or from chat) takes the place of the key hints for a few seconds
+		String status = Commands.recent(7000);
+		if (status != null) {
+			String t = status;
+			while (t.length() > 4 && font.width(t) > avail) t = t.substring(0, t.length() - 4) + "...";
+			text(g, font, t, midX + PAD, fy + 2, 0xFF9AD7FF);
+			return;
+		}
 		for (String h : HINTS) {
 			if (font.width(h) <= avail) {
 				text(g, font, h, midX + PAD, fy + 2, 0xFF6E6E8A);
@@ -746,6 +765,7 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	private static int rowHeight(Setting s) {
+		if (s instanceof ActionSetting) return H_ACTION;
 		if (s instanceof ColorSetting) return H_COLOR;
 		if (s instanceof NumberSetting) return H_NUM;
 		if (s instanceof ModeSetting) return H_MODE;

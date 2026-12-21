@@ -1,5 +1,6 @@
 package net.nexoria.client.core;
 
+import net.nexoria.client.setting.ActionSetting;
 import net.nexoria.client.setting.ColorSetting;
 import java.util.ArrayList;
 import java.util.List;
@@ -93,6 +94,13 @@ public abstract class Module {
 		NumberSetting s = new NumberSetting(name, def, min, max, step);
 		settings.add(s);
 		return s;
+	}
+
+	/** Adds a button row to this module's options. */
+	public ActionSetting addAction(String name, String tip, Runnable run) {
+		ActionSetting a = new ActionSetting(name, tip, run);
+		settings.add(a);
+		return a;
 	}
 
 	protected ColorSetting color(String name, int rgb) {

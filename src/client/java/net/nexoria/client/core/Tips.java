@@ -1,5 +1,6 @@
 package net.nexoria.client.core;
 
+import net.nexoria.client.setting.ActionSetting;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -16,6 +17,7 @@ public final class Tips {
 	private Tips() {}
 
 	public static String get(Module m, Setting s) {
+		if (s instanceof ActionSetting a) return a.tip;
 		String specific = TIPS.get(m.name + "." + s.name);
 		return specific != null ? specific : TIPS.get("*." + s.name);
 	}

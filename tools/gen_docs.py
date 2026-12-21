@@ -56,6 +56,36 @@ for path in sorted(glob.glob(os.path.join(SRC, "modules/*.java"))):
             settings.append((label, "Color", rest.strip().split(",")[0]))
     modules.setdefault(cat, []).append((name, desc, settings))
 
+# ---- menu buttons (UiActions) ----
+ui_src = open(os.path.join(SRC, "core/UiActions.java"), encoding="utf-8").read()
+CALL = r'(?:command|askOne|ask)\(m,\s*' + STR + r'\s*,\s*' + STR
+
+
+def buttons_in(body, what=""):
+    found = []
+    for b in re.finditer(CALL, body):
+        label, text = unescape(b.group(1)), unescape(b.group(2))
+        found.append((label, text.replace('" + what + "', what)))
+    return found
+
+
+helper = {}
+for h in ("blockList", "itemList"):
+    mm = re.search(r'public static void ' + h + r'\(Module m, String cmd, String what\) \{(.*?)\n\t\}', ui_src, re.S)
+    helper[h] = mm.group(1) if mm else ""
+private = {}
+for mm in re.finditer(r'private static void (\w+)\(Module m\) \{(.*?)\n\t\}', ui_src, re.S):
+    private[mm.group(1)] = mm.group(2)
+buttons = {}
+install = re.search(r'public static void install\(\) \{(.*?)\n\t\}', ui_src, re.S).group(1)
+for mm in re.finditer(r'(blockList|itemList)\(ModuleManager\.get\("(\w+)"\), "(\w+)", "([^"]+)"\)', install):
+    kind, module, _cmd, what = mm.groups()
+    buttons.setdefault(module, []).extend(buttons_in(helper[kind], what))
+for mm in re.finditer(r'\b(\w+)\(ModuleManager\.get\("(\w+)"\)\);', install):
+    fn, module = mm.groups()
+    if fn in private:
+        buttons.setdefault(module, []).extend(buttons_in(private[fn]))
+
 out = ["# Modules", "",
        "Generated from the source by `tools/gen_docs.py`. Every module also has **Hold Bind**, **Show In List** and **Favorite**.",
        "Hover any option in the menu for the same explanation, middle-click an option to reset it, and use **Reset all options** at the bottom of a module.", ""]
@@ -78,6 +108,12 @@ for cat in ORDER:
             out.append("|---|---|---|---|")
             for label, kind, default in settings:
                 out.append("| %s | %s | %s | %s |" % (label, kind, default.replace("|", "/"), tip(name, label).replace("|", "/")))
+            out.append("")
+        if name in buttons:
+            out.append("**Buttons** (at the bottom of the options, the same as the chat commands):")
+            out.append("")
+            for label, text in buttons[name]:
+                out.append("- **%s**: %s" % (label, text))
             out.append("")
 open(os.path.join(ROOT, "docs/MODULES.md"), "w", encoding="utf-8").write("\n".join(out))
 

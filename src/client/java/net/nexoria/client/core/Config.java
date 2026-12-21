@@ -1,5 +1,6 @@
 package net.nexoria.client.core;
 
+import net.nexoria.client.setting.ActionSetting;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -120,7 +121,9 @@ public final class Config {
 			o.addProperty("enabled", m.isEnabled());
 			o.addProperty("key", m.getKey());
 			JsonObject so = new JsonObject();
-			for (Setting s : m.settings) so.add(s.name, s.toJson());
+			for (Setting s : m.settings) {
+				if (!(s instanceof ActionSetting)) so.add(s.name, s.toJson()); // buttons hold no value
+			}
 			o.add("settings", so);
 			root.add(m.name, o);
 		}

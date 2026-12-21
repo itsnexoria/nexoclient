@@ -24,7 +24,27 @@ public final class Commands {
 		return false;
 	}
 
+	private static volatile String lastMessage;
+	private static volatile long lastMessageAt;
+
+	/** The latest message we printed, if it's newer than {@code maxAgeMs}; used by the menu to show command results. */
+	public static String recent(long maxAgeMs) {
+		return System.currentTimeMillis() - lastMessageAt <= maxAgeMs ? lastMessage : null;
+	}
+
+	/** Runs a command as if you had typed it, with or without the leading dot. */
+	public static void execute(String line) {
+		try {
+			String l = line.trim();
+			run(l.startsWith(PREFIX) ? l.substring(1).trim() : l);
+		} catch (Throwable t) {
+			say("\u00a7cCommand failed: " + t.getMessage());
+		}
+	}
+
 	public static void say(String msg) {
+		lastMessage = msg.replaceAll("\u00a7.", "");
+		lastMessageAt = System.currentTimeMillis();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
 			mc.player.displayClientMessage(Component.literal("\u00a78[\u00a7dNexo\u00a78] \u00a7f" + msg), false);

@@ -250,6 +250,8 @@ public final class ModuleManager {
 		get("Panic").setKey(GLFW.GLFW_KEY_END);
 		get("Xray").setKey(GLFW.GLFW_KEY_X);
 		get("Zoom").setKey(GLFW.GLFW_KEY_C);
+
+		UiActions.install(); // menu buttons for every chat command
 	}
 
 	public static Module get(String name) {
