@@ -7,7 +7,11 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.nexoria.client.core.Damage;
 import net.nexoria.client.core.Category;
+import net.nexoria.client.core.Friends;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Humanize;
 import net.nexoria.client.setting.BoolSetting;
@@ -24,9 +28,29 @@ public class AutoTotem extends Module implements PacketListener {
 	private final BoolSetting onlyEmpty = bool("Only If Offhand Empty", false);
 	private final BoolSetting pauseUsing = bool("Pause While Using Item", false);
 	private final BoolSetting instantReequip = bool("Instant Re-equip After Pop", true);
+	private final BoolSetting predictCrystal = bool("Predict Crystal Damage", true);
+	private final BoolSetting preStage = bool("Pre-Stage In Combat", false);
+	private final NumberSetting preStageRange = num("Combat Range", 6.0, 2.0, 16.0, 0.5);
 	private volatile boolean popped;
 	private int extra;
 	private int timer;
+
+	@Override
+	protected void onDisable() {
+		reset();
+	}
+
+	@Override
+	public void onWorldLeave() {
+		reset();
+	}
+
+	/** A pop or delay from a previous session must not carry over. */
+	private void reset() {
+		popped = false;
+		timer = 0;
+		extra = 0;
+	}
 
 	public AutoTotem() {
 		super("AutoTotem", "Keeps a Totem of Undying in your offhand (or a hotbar slot).", Category.COMBAT);
@@ -64,7 +88,9 @@ public class AutoTotem extends Module implements PacketListener {
 		boolean lowHealth = hp <= health.get();
 		// a fall that would kill you counts as "low" too
 		boolean deadlyFall = predictFall.get() && p.fallDistance > 3.0 && hp <= (float) (p.fallDistance - 3.0);
-		if (!lowHealth && !deadlyFall && !popped) return;
+		// staged early means zero delay the instant you actually need it, instead of a reactive swap mid-combo
+		boolean nearCombat = preStage.get() && nearEnemy(p, preStageRange.get());
+		if (!lowHealth && !deadlyFall && !popped && !nearCombat && !(predictCrystal.get() && crystalThreat(p, hp))) return;
 		if (!ready()) return;
 
 		for (int i = 9; i <= 44; i++) { // 9-35 main inventory, 36-44 hotbar
@@ -74,6 +100,21 @@ public class AutoTotem extends Module implements PacketListener {
 				return;
 			}
 		}
+	}
+
+	private boolean nearEnemy(LocalPlayer p, double range) {
+		for (net.minecraft.world.entity.player.Player other : mc.level.players()) {
+			if (other != p && other.isAlive() && !Friends.is(other) && other.distanceTo(p) <= range) return true;
+		}
+		return false;
+	}
+
+	/** Is there an end crystal close enough to kill us from this health? */
+	private boolean crystalThreat(LocalPlayer p, float hp) {
+		for (Entity c : mc.level.getEntities((Entity) null, p.getBoundingBox().inflate(10), e -> e instanceof EndCrystal && e.isAlive() && e.distanceToSqr(p) < 100)) {
+			if (Damage.crystal(c.position(), p) >= hp) return true;
+		}
+		return false;
 	}
 
 	/** Our own totem popped (event 35): the next totem goes in with no delay at all. */

@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.ItemValue;
 import net.nexoria.client.core.UserLists;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -20,6 +21,7 @@ import net.nexoria.client.setting.NumberSetting;
 
 public class ChestStealer extends Module {
 	private final ModeSetting filter = mode("Filter", "All", "All", "Valuables", "Gear", "No Junk", "My List");
+	private final NumberSetting minValue = num("Min Value (Valuables mode)", 4, 1, 60, 1);
 	private final NumberSetting perTick = num("Items/Tick", 2, 1, 27, 1);
 	private final NumberSetting delay = num("Delay (ticks)", 0, 0, 20, 1);
 	private final NumberSetting delayJitter = num("Delay Jitter (ticks)", 0, 0, 10, 1);
@@ -97,11 +99,9 @@ public class ChestStealer extends Module {
 		boolean junk = id.equals("rotten_flesh") || id.equals("spider_eye") || id.equals("poisonous_potato") || id.equals("dirt")
 			|| id.equals("cobblestone") || id.equals("gravel") || id.equals("sand") || id.equals("netherrack") || id.equals("stick") || id.equals("string");
 		if (filter.is("No Junk")) return !junk;
-		if (filter.is("Valuables")) {
-			return id.contains("diamond") || id.contains("netherite") || id.contains("emerald") || id.contains("gold") || id.contains("totem")
-				|| id.contains("elytra") || id.contains("ancient_debris") || id.contains("shulker") || id.contains("beacon") || id.contains("nether_star")
-				|| id.contains("enchanted") || id.contains("trident") || id.contains("mace") || id.contains("heart_of_the_sea") || st.isEnchanted();
-		}
+		// shares its scoring with StorageEsp and BaseFinder instead of a separate hardcoded item-name list,
+		// so an enchanted item or a stack of 5 counts for more than a single unenchanted one did before
+		if (filter.is("Valuables")) return ItemValue.of(st) >= minValue.getInt();
 		// Gear
 		return id.endsWith("_sword") || id.endsWith("_axe") || id.endsWith("_pickaxe") || id.endsWith("_shovel") || id.endsWith("_hoe")
 			|| id.endsWith("_helmet") || id.endsWith("_chestplate") || id.endsWith("_leggings") || id.endsWith("_boots")

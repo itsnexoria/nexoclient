@@ -100,6 +100,7 @@ public class Flight extends Module {
 
 	@Override
 	public void onWorldLeave() {
+		if (creativeApplied) restoreAbilities();
 		creativeApplied = false;
 		curX = 0;
 		curZ = 0;

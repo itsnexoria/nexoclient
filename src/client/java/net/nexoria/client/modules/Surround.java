@@ -48,7 +48,6 @@ public class Surround extends Module {
 		if (floor.get()) {
 			BlockPos under = feet.below();
 			if (mc.level.getBlockState(under).canBeReplaced()) {
-				anyMissing = true;
 				if (placed < perTick.getInt() && Placer.place(under, slot)) placed++;
 			}
 		}
@@ -56,9 +55,12 @@ public class Surround extends Module {
 			for (int[] d : SIDES) placed += tryPlace(feet.offset(d[0], y, d[1]), slot, placed);
 			if (diagonals.get()) for (int[] d : CORNERS) placed += tryPlace(feet.offset(d[0], y, d[1]), slot, placed);
 		}
+		// done only when everything that was asked for is really there: floor, sides and (if on) corners
 		for (int y = 0; y < layers.getInt(); y++) {
 			for (int[] d : SIDES) if (mc.level.getBlockState(feet.offset(d[0], y, d[1])).canBeReplaced()) anyMissing = true;
+			if (diagonals.get()) for (int[] d : CORNERS) if (mc.level.getBlockState(feet.offset(d[0], y, d[1])).canBeReplaced()) anyMissing = true;
 		}
+		if (floor.get() && mc.level.getBlockState(feet.below()).canBeReplaced()) anyMissing = true;
 		if (placed > 0) wait = delay.getInt() + (delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0);
 		if (!anyMissing && disableWhenDone.get()) setEnabled(false);
 	}

@@ -20,12 +20,14 @@ import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Friends;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Rotations;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.ModeSetting;
 import net.nexoria.client.setting.NumberSetting;
 
 public class BowAimbot extends Module {
 	private final NumberSetting range = num("Range", 50, 10, 200, 5);
+	private final BoolSetting silent = bool("Silent Rotations", false);
 	private final BoolSetting predict = bool("Predict Movement", true);
 	private final NumberSetting predictScale = num("Prediction Scale", 1.0, 0.5, 2.0, 0.1);
 	private final ModeSetting aimAt = mode("Aim At", "Center", "Center", "Head", "Feet");
@@ -105,7 +107,8 @@ public class BowAimbot extends Module {
 		float pitch = Mth.clamp((float) solve(eye, aim, speed)[0], -90f, 90f);
 		// turn toward the solved direction (a point far along it) with the same human-like smoothing as the other aimbots
 		Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
-		Rotations.smoothHuman(p, eye.add(dir.scale(16.0)), smooth.getFloat(), maxTurn.getFloat(), wobble.getFloat(), gcd.get());
+		if (silent.get()) SilentRotations.smoothHuman(p, eye.add(dir.scale(16.0)), smooth.getFloat(), maxTurn.getFloat(), wobble.getFloat(), gcd.get());
+		else Rotations.smoothHuman(p, eye.add(dir.scale(16.0)), smooth.getFloat(), maxTurn.getFloat(), wobble.getFloat(), gcd.get());
 	}
 
 	/** Finds the pitch (degrees, MC convention: negative = up) that hits `aim`, and the flight time in ticks. */

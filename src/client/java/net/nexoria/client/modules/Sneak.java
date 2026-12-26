@@ -16,6 +16,11 @@ public class Sneak extends Module {
 	}
 
 	@Override
+	public boolean pausesInScreens() {
+		return true;
+	}
+
+	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		boolean on = true;
@@ -25,11 +30,11 @@ public class Sneak extends Module {
 			Vec3 v = p.getDeltaMovement();
 			on = p.onGround() && (SafeWalk.airBelow(p.getX() + v.x * 3.0, p.getY(), p.getZ(), 1) || SafeWalk.airBelow(p.getX(), p.getY(), p.getZ() + v.z * 3.0, 1));
 		}
-		mc.options.keyShift.setDown(on);
+		press(mc.options.keyShift, on);
 	}
 
 	@Override
 	protected void onDisable() {
-		mc.options.keyShift.setDown(false);
+		press(mc.options.keyShift, false);
 	}
 }

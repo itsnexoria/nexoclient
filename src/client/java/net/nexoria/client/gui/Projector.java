@@ -75,24 +75,53 @@ public final class Projector {
 		return true;
 	}
 
-	/** rect = {minX, minY, maxX, maxY}. Returns false if any corner is behind the camera. */
+	private static final double NEAR = 0.05;
+
+	/**
+	 * rect = {minX, minY, maxX, maxY} of the box on screen. A box that is partly behind the camera (you're standing
+	 * next to it) is cut at the camera plane instead of being thrown away. Returns false only if all of it is behind.
+	 */
 	public static boolean projectBox(AABB b, double[] rect) {
-		double[] o = new double[3];
-		double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+		double[][] c = new double[8][3]; // corners in camera space: right, up, depth
 		for (int i = 0; i < 8; i++) {
-			double x = (i & 1) == 0 ? b.minX : b.maxX;
-			double y = (i & 2) == 0 ? b.minY : b.maxY;
-			double z = (i & 4) == 0 ? b.minZ : b.maxZ;
-			if (!project(x, y, z, o)) return false;
-			minX = Math.min(minX, o[0]);
-			maxX = Math.max(maxX, o[0]);
-			minY = Math.min(minY, o[1]);
-			maxY = Math.max(maxY, o[1]);
+			double dx = ((i & 1) == 0 ? b.minX : b.maxX) - ex;
+			double dy = ((i & 2) == 0 ? b.minY : b.maxY) - ey;
+			double dz = ((i & 4) == 0 ? b.minZ : b.maxZ) - ez;
+			c[i][0] = dx * rx + dz * rz;
+			c[i][1] = dx * ux + dy * uy + dz * uz;
+			c[i][2] = dx * fx + dy * fy + dz * fz;
 		}
-		rect[0] = minX;
-		rect[1] = minY;
-		rect[2] = maxX;
-		rect[3] = maxY;
+		double[] r = {Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+		boolean any = false;
+		for (int i = 0; i < 8; i++) {
+			if (c[i][2] >= NEAR) {
+				grow(r, c[i][0], c[i][1], c[i][2]);
+				any = true;
+			}
+			// the 12 edges: corners that differ in exactly one bit. Where one crosses the camera plane, add the crossing.
+			for (int bit = 1; bit <= 4; bit <<= 1) {
+				int j = i ^ bit;
+				if (j < i || (c[i][2] >= NEAR) == (c[j][2] >= NEAR)) continue;
+				double k = (NEAR - c[i][2]) / (c[j][2] - c[i][2]);
+				grow(r, c[i][0] + (c[j][0] - c[i][0]) * k, c[i][1] + (c[j][1] - c[i][1]) * k, NEAR);
+				any = true;
+			}
+		}
+		if (!any) return false;
+		// keep the numbers drawable: a box cut at the camera plane can project very far off screen
+		rect[0] = Math.max(-sw, Math.min(2.0 * sw, r[0]));
+		rect[1] = Math.max(-sh, Math.min(2.0 * sh, r[1]));
+		rect[2] = Math.max(-sw, Math.min(2.0 * sw, r[2]));
+		rect[3] = Math.max(-sh, Math.min(2.0 * sh, r[3]));
 		return true;
+	}
+
+	private static void grow(double[] r, double xc, double yc, double zc) {
+		double x = sw * 0.5 * (1.0 + xc / (zc * tanHalf * aspect));
+		double y = sh * 0.5 * (1.0 - yc / (zc * tanHalf));
+		r[0] = Math.min(r[0], x);
+		r[1] = Math.min(r[1], y);
+		r[2] = Math.max(r[2], x);
+		r[3] = Math.max(r[3], y);
 	}
 }

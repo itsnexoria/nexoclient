@@ -13,6 +13,7 @@ public class AutoRespawn extends Module {
 	private final NumberSetting jitter = num("Delay Jitter (ticks)", 0, 0, 40, 1);
 	private final BoolSetting logDeath = bool("Log Death Coordinates", true);
 	private int wait = -1;
+	private int sinceRequest = -1; // ticks since we asked to respawn, so we ask once rather than every tick
 
 	public AutoRespawn() {
 		super("AutoRespawn", "Respawns instantly when you die.", Category.PLAYER);
@@ -23,8 +24,10 @@ public class AutoRespawn extends Module {
 		LocalPlayer p = mc.player;
 		if (!p.isDeadOrDying()) {
 			wait = -1;
+			sinceRequest = -1;
 			return;
 		}
+		if (sinceRequest >= 0 && ++sinceRequest < 100) return; // try again only if nothing happened for 5 seconds
 		if (wait < 0) {
 			wait = delay.getInt() + (jitter.getInt() > 0 ? Humanize.between(0, jitter.getInt()) : 0);
 			if (logDeath.get()) {
@@ -33,6 +36,7 @@ public class AutoRespawn extends Module {
 		}
 		if (wait-- <= 0) {
 			p.respawn();
+			sinceRequest = 0;
 			wait = -1;
 		}
 	}

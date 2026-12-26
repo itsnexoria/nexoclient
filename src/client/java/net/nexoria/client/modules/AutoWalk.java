@@ -25,6 +25,11 @@ public class AutoWalk extends Module {
 	}
 
 	@Override
+	public boolean pausesInScreens() {
+		return true;
+	}
+
+	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		if (stopHurt.get() && p.hurtTime > 0) {
@@ -32,21 +37,21 @@ public class AutoWalk extends Module {
 			return;
 		}
 		releaseAll();
-		key().setDown(true);
-		if (sprint.get() && direction.is("Forward")) mc.options.keySprint.setDown(true);
+		press(key(), true);
+		if (sprint.get() && direction.is("Forward")) press(mc.options.keySprint, true);
 		if (autoJump.get() && p.horizontalCollision && p.onGround()) p.setDeltaMovement(p.getDeltaMovement().x, 0.42, p.getDeltaMovement().z);
 	}
 
 	private void releaseAll() {
-		mc.options.keyUp.setDown(false);
-		mc.options.keyDown.setDown(false);
-		mc.options.keyLeft.setDown(false);
-		mc.options.keyRight.setDown(false);
+		press(mc.options.keyUp, false);
+		press(mc.options.keyDown, false);
+		press(mc.options.keyLeft, false);
+		press(mc.options.keyRight, false);
 	}
 
 	@Override
 	protected void onDisable() {
 		releaseAll();
-		mc.options.keySprint.setDown(false);
+		press(mc.options.keySprint, false);
 	}
 }

@@ -73,7 +73,7 @@ public class AutoEat extends Module {
 			eating = true;
 		}
 		if (slot != 40 && inv.getSelectedSlot() != slot) inv.setSelectedSlot(slot);
-		mc.options.keyUse.setDown(true);
+		press(mc.options.keyUse, true);
 	}
 
 	private boolean wantsToEat(LocalPlayer p) {
@@ -148,7 +148,7 @@ public class AutoEat extends Module {
 	}
 
 	private void stop() {
-		mc.options.keyUse.setDown(false);
+		press(mc.options.keyUse, false);
 		if (mc.player != null && prevSlot >= 0) mc.player.getInventory().setSelectedSlot(prevSlot);
 		prevSlot = -1;
 		eating = false;

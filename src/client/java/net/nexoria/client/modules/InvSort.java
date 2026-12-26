@@ -82,8 +82,9 @@ public class InvSort extends Module {
 	}
 
 	/** Two stacks count as the same if they hold the same item (amounts don't matter for the order). */
-	private static boolean same(ItemStack a, ItemStack b) {
+	private boolean same(ItemStack a, ItemStack b) {
 		if (a.isEmpty() || b.isEmpty()) return a.isEmpty() && b.isEmpty();
+		if (by.is("Count")) return ItemStack.matches(a, b); // here the amounts matter too
 		return ItemStack.isSameItemSameComponents(a, b);
 	}
 

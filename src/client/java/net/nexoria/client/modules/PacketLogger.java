@@ -1,5 +1,10 @@
 package net.nexoria.client.modules;
 
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.List;
+import java.util.ArrayList;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,8 +33,8 @@ public class PacketLogger extends Module implements PacketListener {
 	private final ModeSetting output = mode("Output", "File", "File", "Chat", "Both");
 	private final NumberSetting chatPerSecond = num("Chat Lines Per Second", 20, 1, 200, 1);
 
-	private long second;
-	private int sent;
+	private volatile long second;
+	private final AtomicInteger sent = new AtomicInteger();
 
 	public PacketLogger() {
 		super("PacketLogger", "Writes packet names to logs/nexoclient-packets.log (and optionally chat).", Category.CLIENT);
@@ -56,9 +61,9 @@ public class PacketLogger extends Module implements PacketListener {
 			long now = System.currentTimeMillis() / 1000;
 			if (now != second) {
 				second = now;
-				sent = 0;
+				sent.set(0);
 			}
-			if (sent++ < chatPerSecond.getInt()) mc.execute(() -> Commands.say("\u00a77" + line));
+			if (sent.getAndIncrement() < chatPerSecond.getInt()) mc.execute(() -> Commands.say("\u00a77" + line));
 		}
 	}
 
@@ -75,13 +80,34 @@ public class PacketLogger extends Module implements PacketListener {
 		}
 	}
 
+	// Packets arrive on the network thread, so they're only queued there; a background thread does the disk writing.
+	private static final BlockingQueue<String> QUEUE = new ArrayBlockingQueue<>(20_000);
+	private static Thread writer;
+
 	private static synchronized void write(String line) {
+		if (writer == null) {
+			writer = new Thread(PacketLogger::drain, "nexo-packet-log");
+			writer.setDaemon(true);
+			writer.start();
+		}
+		QUEUE.offer(line); // if the disk can't keep up, lines are dropped rather than stalling the connection
+	}
+
+	private static void drain() {
 		Path file = FabricLoader.getInstance().getGameDir().resolve("logs").resolve("nexoclient-packets.log");
-		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, line + System.lineSeparator(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-		} catch (IOException ignored) {
-			// logging must never break the game
+		List<String> batch = new ArrayList<>();
+		while (true) {
+			try {
+				batch.add(QUEUE.take());
+				QUEUE.drainTo(batch, 999);
+				Files.createDirectories(file.getParent());
+				Files.write(file, batch, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+			} catch (InterruptedException e) {
+				return;
+			} catch (IOException ignored) {
+				// logging must never break the game
+			}
+			batch.clear();
 		}
 	}
 }

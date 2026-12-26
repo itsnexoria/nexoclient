@@ -8,6 +8,7 @@ import net.nexoria.client.core.Commands;
 import net.nexoria.client.core.Humanize;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Rotations;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.NumberSetting;
 
@@ -21,6 +22,7 @@ public class Follow extends Module {
 	private final BoolSetting jump = bool("Jump When Blocked", true);
 	private final NumberSetting turnSpeed = num("Turn Speed", 0.5, 0.1, 1.0, 0.05);
 	private final BoolSetting humanize = bool("Humanize Turning", true);
+	private final BoolSetting silent = bool("Silent Rotations (keep looking around)", false);
 
 	public Follow() {
 		super("Follow", "Follows a player. Set who with .follow <name>.", Category.MOVEMENT);
@@ -50,6 +52,11 @@ public class Follow extends Module {
 	}
 
 	@Override
+	public boolean pausesInScreens() {
+		return true;
+	}
+
+	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		Player t = find();
@@ -60,12 +67,18 @@ public class Follow extends Module {
 
 		Vec3 aim = new Vec3(t.getX(), p.getEyeY(), t.getZ());
 		float f = turnSpeed.getFloat();
-		if (f >= 0.99f) Rotations.face(p, aim);
-		else Rotations.smoothHuman(p, aim, f, 0f, humanize.get() ? 0.6f : 0f, humanize.get());
+		if (silent.get()) {
+			if (f >= 0.99f) SilentRotations.face(p, aim);
+			else SilentRotations.smoothHuman(p, aim, f, 0f, humanize.get() ? 0.6f : 0f, humanize.get());
+		} else if (f >= 0.99f) {
+			Rotations.face(p, aim);
+		} else {
+			Rotations.smoothHuman(p, aim, f, 0f, humanize.get() ? 0.6f : 0f, humanize.get());
+		}
 
 		boolean far = p.distanceTo(t) > stopDistance.get();
-		mc.options.keyUp.setDown(far);
-		mc.options.keySprint.setDown(far && sprint.get());
+		press(mc.options.keyUp, far);
+		press(mc.options.keySprint, far && sprint.get());
 		if (far && jump.get() && p.horizontalCollision && p.onGround()) {
 			Vec3 v = p.getDeltaMovement();
 			p.setDeltaMovement(v.x, 0.42, v.z);
@@ -78,8 +91,8 @@ public class Follow extends Module {
 	}
 
 	private void release() {
-		mc.options.keyUp.setDown(false);
-		mc.options.keySprint.setDown(false);
+		press(mc.options.keyUp, false);
+		press(mc.options.keySprint, false);
 	}
 
 	@Override

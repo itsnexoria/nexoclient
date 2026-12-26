@@ -28,6 +28,13 @@ public class Burrow extends Module {
 		super("Burrow", "Places a block inside your own space (jump packets, place, then move back). Needs obsidian or an ender chest.", Category.COMBAT);
 	}
 
+	private BlockPos done; // spot we already burrowed into, so it isn't repeated every tick
+
+	@Override
+	protected void onEnable() {
+		done = null;
+	}
+
 	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
@@ -35,6 +42,7 @@ public class Burrow extends Module {
 		if (!p.onGround()) return;
 
 		BlockPos feet = p.blockPosition();
+		if (feet.equals(done) || !mc.level.getBlockState(feet).canBeReplaced()) return; // already in a block, or tried here
 		if (!mc.level.getBlockState(feet.above(2)).isAir() || !mc.level.getBlockState(feet.above(3)).isAir()) {
 			Commands.say("\u00a7cBurrow needs free space above your head.");
 			setEnabled(false);
@@ -55,6 +63,7 @@ public class Burrow extends Module {
 		double z = p.getZ();
 		for (double step : JUMP) p.connection.send(new ServerboundMovePlayerPacket.Pos(x, y + step, z, false, p.horizontalCollision));
 		Placer.place(feet, slot);
+		done = feet;
 		// finish with a packet at a different height so the server pulls you into the block's space
 		p.connection.send(new ServerboundMovePlayerPacket.Pos(x, y + rubberband.get(), z, false, p.horizontalCollision));
 		if (autoDisable.get()) setEnabled(false);

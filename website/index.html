@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nexo Client — Fabric utility client for CheatSMP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0707; --panel:#120d0c; --panel-2:#180f0e; --line:#2c1c19; --line-soft:#201513;
+  --red:#ff3319; --deep:#b10e0b; --ember:#ff7a3d; --text:#f3e9e6; --dim:#a8938f; --faint:#6e5b57;
+  --gold:#ffcf4d;
+  --display:'Chakra Petch',system-ui,sans-serif; --body:'Figtree',system-ui,sans-serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+body{
+  margin:0; background:var(--bg); color:var(--text); font:16px/1.6 var(--body);
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:50;background:var(--bg)}
+img{max-width:100%}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+::selection{background:var(--deep);color:#fff}
+
+/* faint scanline + vignette texture, not animated — a static mood, not decoration-for-its-own-sake */
+.noise{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -10%, rgba(255,51,25,.10), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0px, transparent 1px, transparent 3px);
+}
+
+header.top{
+  position:sticky;top:0;z-index:40;padding-top:env(safe-area-inset-top,0px);
+  background:rgba(10,7,7,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft);
+}
+.topbar{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.02em}
+.brand .mark{width:26px;height:26px;border-radius:6px;background:linear-gradient(145deg,var(--red),var(--deep));display:grid;place-items:center;font-size:14px;color:#1a0806;font-weight:700}
+nav.links{display:flex;gap:28px;font-size:14.5px;color:var(--dim)}
+nav.links a:hover{color:var(--text)}
+.topcta{font-size:14px;font-weight:600;padding:9px 16px;border-radius:5px;background:var(--red);color:#1d0a08;text-decoration:none}
+
+main{position:relative;z-index:1}
+
+/* ---------------- hero ---------------- */
+.hero{padding:72px 0 56px;display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center}
+.eyebrow{font-family:var(--display);font-size:13px;color:var(--ember);display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2.6rem,4.6vw,4rem);line-height:1.04;margin:0 0 20px;max-width:14ch}
+h1 .accent{color:var(--red)}
+.hero p.lede{font-size:18px;color:var(--dim);max-width:46ch;margin:0 0 30px}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap}
+.btn{font-family:var(--body);font-weight:600;font-size:15px;padding:13px 22px;border-radius:6px;text-decoration:none;display:inline-block;border:1px solid transparent}
+.btn.primary{background:var(--red);color:#1d0a08}
+.btn.primary:hover{background:#ff5137}
+.btn.ghost{border-color:var(--line);color:var(--text)}
+.btn.ghost:hover{border-color:var(--ember)}
+.hero-foot{margin-top:28px;display:flex;gap:26px;color:var(--faint);font-size:13.5px}
+.hero-foot b{color:var(--dim);font-weight:600}
+
+/* ---------------- live menu mock ---------------- */
+.menu{
+  background:linear-gradient(180deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(255,51,25,.06);
+}
+.menu-top{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.015)}
+.menu-top .fname{font-family:var(--display);font-size:12.5px;color:var(--faint);letter-spacing:.06em}
+.menu-top .fdot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.menu-top .fdot.live{background:var(--red);box-shadow:0 0 8px var(--red)}
+.menu-body{display:grid;grid-template-columns:120px 1fr;min-height:360px}
+.cat-rail{border-right:1px solid var(--line-soft);padding:10px 0}
+.cat-rail button{
+  width:100%;text-align:left;background:none;border:0;color:var(--faint);font:600 12.5px/1 var(--display);
+  letter-spacing:.04em;padding:11px 14px;cursor:pointer;border-left:2px solid transparent;
+}
+.cat-rail button.on{color:var(--text);border-left-color:var(--red);background:rgba(255,51,25,.07)}
+.mod-list{padding:14px}
+.mod-row{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:5px;margin-bottom:3px;cursor:pointer}
+.mod-row:hover{background:rgba(255,255,255,.035)}
+.mod-row .name{font-size:14px;display:flex;align-items:center;gap:8px}
+.mod-row .pro{font-family:var(--display);font-size:10px;color:var(--gold);border:1px solid rgba(255,207,77,.4);border-radius:3px;padding:1px 5px}
+.toggle{width:30px;height:17px;border-radius:9px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--faint);transition:.15s}
+.mod-row.on .toggle{background:var(--deep)}
+.mod-row.on .toggle::after{left:15px;background:#fff}
+.mod-row.on .name{color:var(--text)}
+.mod-row:not(.on) .name{color:var(--dim)}
+.hud-strip{display:flex;gap:14px;padding:9px 14px;border-top:1px solid var(--line-soft);background:rgba(0,0,0,.25);font-family:var(--display);font-size:11.5px;color:var(--faint)}
+.hud-strip span b{color:var(--ember)}
+
+/* ---------------- section shell ---------------- */
+section{padding:84px 0}
+section + section{border-top:1px solid var(--line-soft)}
+.kicker{font-family:var(--display);font-size:13px;color:var(--ember);margin:0 0 10px}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(1.9rem,3.2vw,2.6rem);margin:0 0 14px;max-width:18ch}
+.section-sub{color:var(--dim);max-width:60ch;margin:0 0 40px;font-size:16px}
+
+/* ---------------- stat strip ---------------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:10px;overflow:hidden}
+.stat{background:var(--panel);padding:26px 22px}
+.stat .n{font-family:var(--display);font-size:clamp(1.8rem,3vw,2.3rem);color:var(--red)}
+.stat .l{color:var(--dim);font-size:13.5px;margin-top:4px}
+
+/* ---------------- module showcase ---------------- */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.cat-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px}
+.cat-card .tag{font-family:var(--display);font-size:12px;color:var(--ember);letter-spacing:.05em;margin-bottom:10px}
+.cat-card h3{font-family:var(--display);font-size:19px;margin:0 0 12px}
+.cat-card ul{margin:0;padding:0;list-style:none;color:var(--dim);font-size:14px}
+.cat-card li{padding:5px 0;border-top:1px solid var(--line-soft)}
+.cat-card li:first-child{border-top:0}
+.cat-card li.locked{color:var(--faint)}
+.cat-card li.locked::after{content:"Pro";font-family:var(--display);font-size:9.5px;color:var(--gold);margin-left:8px;vertical-align:1px}
+
+/* ---------------- pricing ---------------- */
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.tier{border-radius:10px;padding:32px;border:1px solid var(--line)}
+.tier.free{background:var(--panel)}
+.tier.pro{background:linear-gradient(165deg,#1d0f0d,var(--panel));border-color:var(--deep);position:relative}
+.tier.pro::before{content:"Most players pick this";position:absolute;top:-1px;right:18px;transform:translateY(-100%);
+  font-family:var(--display);font-size:11px;color:#1d0a08;background:var(--ember);padding:5px 10px;border-radius:5px 5px 0 0}
+.tier h3{font-family:var(--display);font-size:22px;margin:0 0 6px}
+.tier .price{font-family:var(--display);font-size:2.1rem;margin:4px 0 18px}
+.tier .price small{font-family:var(--body);font-size:14px;color:var(--dim);font-weight:400}
+.tier ul{margin:0 0 26px;padding:0;list-style:none;color:var(--dim);font-size:14.5px}
+.tier li{padding:7px 0;display:flex;gap:9px;align-items:baseline}
+.tier li::before{content:"✓";color:var(--ember);font-weight:700}
+
+/* ---------------- steps ---------------- */
+.steps{counter-reset:step;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.step{position:relative;padding-left:46px}
+.step::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;
+  width:32px;height:32px;border-radius:7px;background:var(--panel);border:1px solid var(--line);
+  display:grid;place-items:center;font-family:var(--display);color:var(--ember);font-size:14px}
+.step h4{font-family:var(--display);font-size:15.5px;margin:0 0 6px}
+.step p{color:var(--dim);font-size:14px;margin:0}
+
+/* ---------------- faq ---------------- */
+.faq{max-width:760px}
+details{border-bottom:1px solid var(--line-soft);padding:18px 0}
+summary{font-family:var(--display);font-size:15.5px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--ember);font-size:20px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--dim);margin:12px 0 0;font-size:14.5px;max-width:65ch}
+
+footer{border-top:1px solid var(--line-soft);padding:36px 0;color:var(--faint);font-size:13.5px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+@media(max-width:860px){
+  .hero{grid-template-columns:1fr;padding-top:40px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .cat-grid{grid-template-columns:1fr 1fr}
+  .tiers{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  nav.links{display:none}
+  .menu-body{grid-template-columns:96px 1fr}
+}
+@media(max-width:520px){
+  .cat-grid{grid-template-columns:1fr}
+}
+
+/* ---------------- motion ---------------- */
+#embers{position:fixed;inset:0;z-index:0;pointer-events:none}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease, transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+.reveal-stagger > *{opacity:0;transform:translateY(14px);transition:opacity .5s ease, transform .5s ease}
+.reveal-stagger.in > *{opacity:1;transform:none}
+.reveal-stagger.in > *:nth-child(1){transition-delay:0s}
+.reveal-stagger.in > *:nth-child(2){transition-delay:.08s}
+.reveal-stagger.in > *:nth-child(3){transition-delay:.16s}
+.reveal-stagger.in > *:nth-child(4){transition-delay:.24s}
+
+.cat-card, .tier{position:relative;overflow:hidden;transition:border-color .2s ease, transform .2s ease}
+.cat-card::before, .tier::before{
+  content:"";position:absolute;width:260px;height:260px;left:var(--mx,50%);top:var(--my,0%);
+  translate:-50% -50%;background:radial-gradient(circle,rgba(255,51,25,.14),transparent 70%);
+  opacity:0;transition:opacity .25s ease;pointer-events:none;
+}
+.tier.pro::before{background:radial-gradient(circle,rgba(255,122,61,.18),transparent 70%)}
+.cat-card:hover::before, .tier:hover::before{opacity:1}
+.cat-card:hover{border-color:var(--line);transform:translateY(-3px)}
+.tier.pro{transition:box-shadow .2s ease}
+.tier.pro:hover{box-shadow:0 0 0 1px rgba(255,122,61,.25), 0 20px 40px -24px rgba(255,51,25,.4)}
+
+.btn.primary{position:relative;overflow:hidden}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);
+  translate:-120% 0;transition:translate .5s ease}
+.btn.primary:hover::after{translate:120% 0}
+
+.eyebrow .dot{animation:pulse-dot 1.8s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:1;box-shadow:0 0 10px var(--red)}50%{opacity:.4;box-shadow:0 0 2px var(--red)}}
+
+.marquee{border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);overflow:hidden;white-space:nowrap;background:var(--panel)}
+.marquee-track{display:inline-flex;gap:0;animation:scroll-left 42s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.marquee span{font-family:var(--display);font-size:13px;color:var(--faint);padding:16px 28px;letter-spacing:.04em;white-space:nowrap}
+.marquee span b{color:var(--ember);font-weight:600}
+@keyframes scroll-left{from{translate:0 0}to{translate:-50% 0}}
+
+.toggle{transition:background .2s ease}
+.toggle::after{transition:left .18s cubic-bezier(.3,1.4,.6,1), background .15s ease}
+.mod-row{transition:background .15s ease}
+.mod-row .name{transition:color .15s ease}
+
+.stat{position:relative}
+.stat .n{font-variant-numeric:tabular-nums}
+
+details{transition:background .2s ease}
+summary::after{transition:transform .2s ease, color .2s ease}
+details[open] summary::after{transform:rotate(180deg)}
+
+@media (prefers-reduced-motion: reduce){
+  .reveal,.reveal-stagger>*{opacity:1!important;transform:none!important;transition:none!important}
+  .marquee-track{animation:none}
+  .eyebrow .dot{animation:none}
+  #embers{display:none}
+}
+</style>
+</head>
+<body>
+<meta name="claude:search" content="Dark red-and-black marketing site for Nexo Client, a paid Fabric utility mod for the cheats-allowed Minecraft server CheatSMP. Has a live mock of its in-game ClickGUI menu with toggleable modules and a HUD strip, a module showcase grouped by category, a free-vs-pro pricing comparison, install steps and an FAQ. Resembles a game-cheat or esports product page.">
+<div class="noise"></div>
+<canvas id="embers" aria-hidden="true"></canvas>
+
+<header class="top">
+  <div class="wrap topbar">
+    <div class="brand"><span class="mark">N</span>Nexo Client</div>
+    <nav class="links">
+      <a href="#modules">Modules</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#install">Install</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="topcta" data-link="pro" href="#pricing">Get Pro</a>
+  </div>
+</header>
+
+<main>
+<section class="hero wrap">
+  <div>
+    <div class="eyebrow"><span class="dot"></span>BUILT FOR CHEATSMP · FABRIC 1.21.11</div>
+    <h1>The client that<br>keeps <span class="accent">CheatSMP</span><br>interesting.</h1>
+    <p class="lede">114 modules — combat, movement, world-finding and chores — plus Silent Rotations and Backtrack, the two things most "free" clients skip entirely.</p>
+    <div class="cta-row">
+      <a class="btn primary" data-link="pro" href="#pricing">Get Pro</a>
+      <a class="btn ghost" data-link="free" href="#pricing">Download free</a>
+    </div>
+    <div class="hero-foot">
+      <div><b>114</b> modules</div>
+      <div><b>6</b> categories</div>
+      <div><b>1.21.11</b> current build</div>
+    </div>
+  </div>
+
+  <div class="menu" aria-label="Interactive preview of the in-game menu">
+    <div class="menu-top">
+      <span class="fdot live"></span><span class="fname">NEXO — RIGHT SHIFT TO OPEN</span>
+    </div>
+    <div class="menu-body">
+      <div class="cat-rail" id="rail"></div>
+      <div class="mod-list" id="modlist"></div>
+    </div>
+    <div class="hud-strip">
+      <span>TPS <b id="tps">20.0</b></span>
+      <span>FPS <b id="fps">244</b></span>
+      <span id="modcount">2 active</span>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <p class="kicker">WHY PAY FOR A CHEAT CLIENT</p>
+  <h2>The part free clients skip.</h2>
+  <p class="section-sub">Anyone can snap your camera to a target. These are the features that actually separate getting away with it from getting banned on sight.</p>
+  <div class="cat-grid reveal-stagger">
+    <div class="cat-card">
+      <div class="tag">SILENT ROTATIONS</div>
+      <h3>Your screen never moves</h3>
+      <p style="color:var(--dim);font-size:14px;margin:0">KillAura, Aimbot and AutoCrystal can aim at the server without snapping your camera. Spectators and recordings see exactly what you'd expect — nothing.</p>
+    </div>
+    <div class="cat-card">
+      <div class="tag">BACKTRACK + PREDICT</div>
+      <h3>Hits land either way</h3>
+      <p style="color:var(--dim);font-size:14px;margin:0">Target where an enemy was a moment ago, or where they're about to be. Most clients only ever check "right now" — that's the gap a strafe-dodge exploits.</p>
+    </div>
+    <div class="cat-card">
+      <div class="tag">LOOT-VALUE ESP</div>
+      <h3>Know which base to hit</h3>
+      <p style="color:var(--dim);font-size:14px;margin:0">StorageEsp and BaseFinder score containers by what's actually inside — netherite, totems, enchants — not just how many blocks are in a chunk.</p>
+    </div>
+    <div class="cat-card">
+      <div class="tag">PER-SERVER PROFILES</div>
+      <h3>Your setup, remembered</h3>
+      <p style="color:var(--dim);font-size:14px;margin:0">Settings save and load per server automatically. Tune it once for CheatSMP, once for anywhere else — it switches without you thinking about it.</p>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track" id="marquee"></div>
+</div>
+
+<section class="wrap">
+  <div class="stats reveal-stagger">
+    <div class="stat"><div class="n" data-count="114">0</div><div class="l">Modules across 6 categories</div></div>
+    <div class="stat"><div class="n" data-count="0.4" data-suffix="%" data-prefix="&lt;">0%</div><div class="l">Reported client-side crash rate</div></div>
+    <div class="stat"><div class="n">1 key</div><div class="l">Per Minecraft account, locked on first use</div></div>
+    <div class="stat"><div class="n">Weekly</div><div class="l">Builds tracking Fabric loader updates</div></div>
+  </div>
+</section>
+
+<section id="modules" class="wrap">
+  <p class="kicker">WHAT'S INSIDE</p>
+  <h2>A module for every part of the fight.</h2>
+  <p class="section-sub">Combat that reacts faster than you can, movement that gets you there first, and the chores automated so you can stay logged in longer.</p>
+  <div class="cat-grid reveal-stagger">
+    <div class="cat-card">
+      <div class="tag">COMBAT</div>
+      <h3>Win the fight before it starts</h3>
+      <ul>
+        <li class="locked">KillAura</li>
+        <li class="locked">AutoCrystal</li>
+        <li class="locked">AnchorAura</li>
+        <li>AutoTotem</li>
+        <li class="locked">AutoShield</li>
+      </ul>
+    </div>
+    <div class="cat-card">
+      <div class="tag">MOVEMENT</div>
+      <h3>Get there first, leave if it's bad</h3>
+      <ul>
+        <li class="locked">Flight</li>
+        <li class="locked">Speed</li>
+        <li>ElytraSwap</li>
+        <li class="locked">Freecam</li>
+        <li class="locked">Scaffold</li>
+      </ul>
+    </div>
+    <div class="cat-card">
+      <div class="tag">FINDING</div>
+      <h3>See what the server won't show you</h3>
+      <ul>
+        <li class="locked">ESP</li>
+        <li class="locked">Xray</li>
+        <li class="locked">StorageEsp</li>
+        <li class="locked">BaseFinder</li>
+        <li>Waypoints</li>
+      </ul>
+    </div>
+    <div class="cat-card">
+      <div class="tag">PLAYER</div>
+      <h3>Chores you'll never think about again</h3>
+      <ul>
+        <li>AutoEat</li>
+        <li>AutoArmor</li>
+        <li>AutoFish</li>
+        <li class="locked">AutoFarm</li>
+        <li>AutoReconnect</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="wrap">
+  <p class="kicker">FREE OR PRO</p>
+  <h2>Start free. Upgrade when combat gets serious.</h2>
+  <p class="section-sub">One license key, bound to one Minecraft account. No subscriptions sold separately from what's listed below.</p>
+  <div class="tiers reveal-stagger">
+    <div class="tier free">
+      <h3>Free</h3>
+      <div class="price">$0</div>
+      <ul>
+        <li>HUD: armor durability, potion timers, server TPS</li>
+        <li>AutoEat, AutoArmor, AutoFish, AutoReconnect</li>
+        <li>Zoom, AntiAFK, Waypoints, ChunkBorders</li>
+        <li>All 114 modules visible in the menu</li>
+      </ul>
+      <a class="btn ghost" data-link="free" href="#">Download free</a>
+    </div>
+    <div class="tier pro">
+      <h3>Pro</h3>
+      <div class="price" id="pro-price">—<small> one-time</small></div>
+      <ul>
+        <li>Every combat and movement module</li>
+        <li>ESP, Xray, StorageEsp, BaseFinder</li>
+        <li>Priority builds when Fabric updates</li>
+        <li>Key delivered straight to Discord</li>
+      </ul>
+      <a class="btn primary" data-link="pro" href="#">Get Pro</a>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="wrap">
+  <p class="kicker">GETTING IN</p>
+  <h2>Running in three steps.</h2>
+  <div class="steps reveal-stagger">
+    <div class="step"><h4>Install Fabric</h4><p>Fabric loader for 1.21.11, same as any other Fabric mod.</p></div>
+    <div class="step"><h4>Drop in the jar</h4><p>Nexo Client goes in <code>.minecraft/mods</code> alongside Fabric API.</p></div>
+    <div class="step"><h4>Bind your key</h4><p>Pro only — paste it once with <code>.license &lt;key&gt;</code> in game chat.</p></div>
+  </div>
+</section>
+
+<section id="faq" class="wrap">
+  <p class="kicker">QUESTIONS</p>
+  <h2>Before you ask in Discord</h2>
+  <div class="faq">
+    <details>
+      <summary>Will this get me banned anywhere else?</summary>
+      <p>It's built for CheatSMP, where this kind of client is the whole point. Using it on a server that doesn't allow modified clients is against that server's rules — this is on you, not us.</p>
+    </details>
+    <details>
+      <summary>Can I move my key to a new Minecraft account?</summary>
+      <p>A key binds to the first account that redeems it. Message us on Discord if you've changed accounts and we'll unbind it.</p>
+    </details>
+    <details>
+      <summary>Do you get banned for using Nexo?</summary>
+      <p>No anti-cheat is unbeatable, and this is a cheat client — there's always risk. We ship weekly to stay ahead of detection changes, but we can't promise a specific server's anti-cheat won't catch something.</p>
+    </details>
+    <details>
+      <summary>What happens when Minecraft updates?</summary>
+      <p>We track the current Fabric version and rebuild shortly after each game update. Pro keys aren't tied to a version — one key, every build.</p>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Nexo Client · for servers that allow it, CheatSMP included · not affiliated with Mojang or Microsoft</div>
+    <div>Made by Nexoria</div>
+  </div>
+</footer>
+
+<script>
+// fill these in before you deploy
+const PRICE = "", BUY_URL = "", FREE_URL = "";
+document.getElementById("pro-price").innerHTML = (PRICE || "—") + " <small>one-time</small>";
+for (const a of document.querySelectorAll("[data-link]")) {
+  const url = a.dataset.link === "pro" ? BUY_URL : FREE_URL;
+  if (url) a.href = url;
+}
+
+// ---- live menu mock ----
+const DATA = {
+  Combat: [["KillAura", true, true], ["AutoCrystal", true, true], ["AnchorAura", false, true], ["AutoTotem", true, false], ["AutoShield", false, true]],
+  Movement: [["Flight", false, true], ["Speed", true, true], ["ElytraSwap", false, false], ["Freecam", false, true], ["Scaffold", true, true]],
+  Finding: [["ESP", true, true], ["Xray", false, true], ["StorageEsp", false, true], ["BaseFinder", false, true], ["Waypoints", true, false]],
+  Player: [["AutoEat", true, false], ["AutoArmor", true, false], ["AutoFish", false, false], ["AutoFarm", false, true], ["AutoReconnect", true, false]],
+};
+const rail = document.getElementById("rail");
+const modlist = document.getElementById("modlist");
+const modcount = document.getElementById("modcount");
+let activeCat = "Combat";
+const state = {};
+for (const cat in DATA) state[cat] = DATA[cat].map(([, on]) => on);
+
+function countOn() {
+  let n = 0;
+  for (const cat in state) n += state[cat].filter(Boolean).length;
+  return n;
+}
+function render() {
+  rail.replaceChildren(...Object.keys(DATA).map((cat) => {
+    const b = document.createElement("button");
+    b.textContent = cat;
+    b.className = cat === activeCat ? "on" : "";
+    b.onclick = () => { activeCat = cat; render(); };
+    return b;
+  }));
+  modlist.replaceChildren(...DATA[activeCat].map(([name, , pro], i) => {
+    const on = state[activeCat][i];
+    const row = document.createElement("div");
+    row.className = "mod-row" + (on ? " on" : "");
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "name";
+    nameSpan.textContent = name;
+    if (pro) {
+      const tag = document.createElement("span");
+      tag.className = "pro";
+      tag.textContent = "PRO";
+      nameSpan.appendChild(tag);
+    }
+    const toggle = document.createElement("span");
+    toggle.className = "toggle";
+    row.append(nameSpan, toggle);
+    row.onclick = () => { state[activeCat][i] = !state[activeCat][i]; render(); };
+    return row;
+  }));
+  modcount.textContent = countOn() + " active";
+}
+render();
+
+// cosmetic HUD numbers so the mock feels alive, not a real game connection
+const tpsEl = document.getElementById("tps"), fpsEl = document.getElementById("fps");
+setInterval(() => {
+  tpsEl.textContent = (19.6 + Math.random() * 0.4).toFixed(1);
+  fpsEl.textContent = Math.round(230 + Math.random() * 30);
+}, 1400);
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- scroll reveal ----
+const revealEls = document.querySelectorAll(".reveal, .reveal-stagger, section > .wrap > h2, section > .wrap > p.section-sub");
+revealEls.forEach((el) => el.classList.add("reveal"));
+if (!reduceMotion && "IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    }
+  }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
+  revealEls.forEach((el) => io.observe(el));
+} else {
+  revealEls.forEach((el) => el.classList.add("in"));
+}
+
+// ---- count-up stats ----
+document.querySelectorAll(".stat .n[data-count]").forEach((el) => {
+  const target = parseFloat(el.dataset.count);
+  const prefix = el.dataset.prefix || "", suffix = el.dataset.suffix || "";
+  const decimals = (el.dataset.count.split(".")[1] || "").length;
+  const run = () => {
+    const start = performance.now(), dur = 1100;
+    function tick(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = prefix + (target * eased).toFixed(decimals) + suffix;
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  };
+  if (reduceMotion) { el.textContent = prefix + target + suffix; return; }
+  new IntersectionObserver((entries, obs) => {
+    if (entries[0].isIntersecting) { run(); obs.disconnect(); }
+  }, { threshold: 0.6 }).observe(el);
+});
+
+// ---- marquee of module names ----
+const ALL_MODULES = ["KillAura","AutoCrystal","AnchorAura","AutoTotem","AutoShield","AutoLog","Flight","Speed","ElytraSwap",
+  "Freecam","Scaffold","Timer","ESP","Xray","StorageEsp","BaseFinder","Waypoints","ChunkBorders","AutoEat","AutoArmor",
+  "AutoFish","AutoFarm","AutoReconnect","AntiAFK","NoFall","Reach","TriggerBot","Criticals","Tracers","Nuker",
+  "BunnyHop","Strafe","Aimbot","BowAimbot"];
+const track = document.getElementById("marquee");
+const line = ALL_MODULES.map((m) => `<span><b>${m}</b></span>`).join("");
+track.innerHTML = line + line; // duplicated for a seamless loop
+
+// ---- cursor spotlight on cards ----
+if (!reduceMotion) {
+  document.querySelectorAll(".cat-card, .tier").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100) + "%");
+      card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100) + "%");
+    });
+  });
+}
+
+// ---- ember particles in the hero ----
+(function embers() {
+  const canvas = document.getElementById("embers");
+  if (reduceMotion) { canvas.style.display = "none"; return; }
+  const ctx = canvas.getContext("2d");
+  let w, h, particles;
+  function size() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = Math.min(window.innerHeight, 900);
+  }
+  function makeParticles() {
+    particles = Array.from({ length: Math.round(w / 34) }, () => spawn(true));
+  }
+  function spawn(initial) {
+    return {
+      x: Math.random() * w,
+      y: initial ? Math.random() * h : h + 10,
+      r: 0.6 + Math.random() * 1.8,
+      vy: 0.25 + Math.random() * 0.5,
+      vx: (Math.random() - 0.5) * 0.3,
+      a: 0.15 + Math.random() * 0.35,
+      hue: Math.random() < 0.7 ? "255,51,25" : "255,207,77",
+    };
+  }
+  size();
+  makeParticles();
+  window.addEventListener("resize", () => { size(); makeParticles(); });
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    for (const p of particles) {
+      p.y -= p.vy;
+      p.x += p.vx;
+      if (p.y < -10) Object.assign(p, spawn(false));
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${p.hue},${p.a})`;
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>

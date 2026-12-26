@@ -20,7 +20,9 @@ import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Friends;
 import net.nexoria.client.core.Humanize;
 import net.nexoria.client.core.Module;
+import net.nexoria.client.core.Predict;
 import net.nexoria.client.core.Rotations;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.ModeSetting;
 import net.nexoria.client.setting.NumberSetting;
@@ -46,6 +48,9 @@ public class Aimbot extends Module {
 	private final BoolSetting antiBot = bool("AntiBot", true);
 	private final BoolSetting teams = bool("Ignore Teammates", true);
 	private final BoolSetting creative = bool("Aim At Creative Players", false);
+	private final BoolSetting silent = bool("Silent Rotations", false);
+	private final BoolSetting predict = bool("Predict Movement", false);
+	private final NumberSetting predictScale = num("Predict Strength", 1.0, 0.1, 3.0, 0.1);
 
 	private Entity current;
 
@@ -91,7 +96,14 @@ public class Aimbot extends Module {
 		float f = smooth.getFloat();
 		if (speedVar.get() > 0) f *= 1f + (float) Humanize.between(-speedVar.get(), speedVar.get()) / 100f;
 		f = Mth.clamp(f, 0.01f, 1f);
-		Rotations.smoothHuman(p, aimPoint(best, eye), f, maxTurn.getFloat(), wobble.getFloat(), gcd.get());
+		if (silent.get()) SilentRotations.smoothHuman(p, aimPoint(best, eye), f, maxTurn.getFloat(), wobble.getFloat(), gcd.get());
+		else Rotations.smoothHuman(p, aimPoint(best, eye), f, maxTurn.getFloat(), wobble.getFloat(), gcd.get());
+	}
+
+	private double pingMs() {
+		var conn = mc.getConnection();
+		net.minecraft.client.multiplayer.PlayerInfo info = conn == null ? null : conn.getPlayerInfo(mc.player.getUUID());
+		return info == null ? 60.0 : Math.max(0, info.getLatency());
 	}
 
 	private boolean holdingWeapon(LocalPlayer p) {
@@ -100,7 +112,7 @@ public class Aimbot extends Module {
 	}
 
 	private Vec3 aimPoint(Entity e, Vec3 eye) {
-		AABB b = e.getBoundingBox();
+		AABB b = predict.get() ? Predict.boxAhead(e, Predict.leadTicks(pingMs()) * predictScale.get()) : e.getBoundingBox();
 		Vec3 c = b.getCenter();
 		if (aimAt.is("Head")) return new Vec3(c.x, e.getEyeY(), c.z);
 		if (aimAt.is("Feet")) return new Vec3(c.x, b.minY + 0.2, c.z);

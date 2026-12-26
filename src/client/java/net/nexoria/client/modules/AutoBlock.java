@@ -29,6 +29,11 @@ public class AutoBlock extends Module {
 	}
 
 	@Override
+	public boolean pausesInScreens() {
+		return true;
+	}
+
+	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		boolean shield = p.getOffhandItem().is(Items.SHIELD);
@@ -43,10 +48,10 @@ public class AutoBlock extends Module {
 			}
 		}
 		if (enemy) {
-			mc.options.keyUse.setDown(true);
+			press(mc.options.keyUse, true);
 			blocking = true;
 		} else if (blocking) {
-			mc.options.keyUse.setDown(false);
+			press(mc.options.keyUse, false);
 			blocking = false;
 		}
 	}
@@ -67,7 +72,7 @@ public class AutoBlock extends Module {
 
 	@Override
 	protected void onDisable() {
-		if (blocking) mc.options.keyUse.setDown(false);
+		if (blocking) press(mc.options.keyUse, false);
 		blocking = false;
 	}
 }

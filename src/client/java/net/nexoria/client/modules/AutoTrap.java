@@ -52,13 +52,11 @@ public class AutoTrap extends Module {
 
 		BlockPos base = target.blockPosition();
 		int placed = 0;
-		boolean missing = false;
 		// walls from the feet up
 		for (int y = 0; y < wallHeight.getInt(); y++) {
 			for (int[] d : SIDES) {
 				BlockPos pos = base.offset(d[0], y, d[1]);
 				if (!mc.level.getBlockState(pos).canBeReplaced()) continue;
-				missing = true;
 				if (placed >= perTick.getInt() || !Placer.inReach(pos, range.get())) continue;
 				if (Placer.place(pos, slot)) placed++;
 			}
@@ -66,7 +64,6 @@ public class AutoTrap extends Module {
 		if (top.get()) {
 			BlockPos lid = base.above(wallHeight.getInt());
 			if (mc.level.getBlockState(lid).canBeReplaced()) {
-				missing = true;
 				if (placed < perTick.getInt() && Placer.inReach(lid, range.get())) {
 					if (Placer.place(lid, slot)) {
 						placed++;
@@ -85,6 +82,16 @@ public class AutoTrap extends Module {
 			}
 		}
 		if (placed > 0) wait = delay.getInt() + (delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0);
-		if (!missing && disableWhenDone.get()) setEnabled(false);
+		// judge "done" from the world as it is now, not from what was missing before this tick's placements
+		if (disableWhenDone.get() && complete(base)) setEnabled(false);
+	}
+
+	private boolean complete(BlockPos base) {
+		for (int y = 0; y < wallHeight.getInt(); y++) {
+			for (int[] d : SIDES) {
+				if (mc.level.getBlockState(base.offset(d[0], y, d[1])).canBeReplaced()) return false;
+			}
+		}
+		return !top.get() || !mc.level.getBlockState(base.above(wallHeight.getInt())).canBeReplaced();
 	}
 }

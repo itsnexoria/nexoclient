@@ -22,6 +22,16 @@ public class VehicleFly extends Module {
 	}
 
 	@Override
+	protected void onDisable() {
+		cx = cy = cz = 0;
+	}
+
+	@Override
+	public void onWorldLeave() {
+		cx = cy = cz = 0;
+	}
+
+	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		Entity v = p.getVehicle();

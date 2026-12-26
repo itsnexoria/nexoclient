@@ -17,7 +17,7 @@ import net.nexoria.client.setting.NumberSetting;
 
 /** Marks floor spots dark enough for monsters to spawn on. Red = no light at all. */
 public class LightLevel extends Module implements Renderable {
-	private record Mark(BlockPos pos, int color) {}
+	private record Mark(AABB box, int color) {}
 
 	private final NumberSetting radius = num("Radius", 8, 3, 16, 1);
 	private final NumberSetting yRange = num("Up/Down Range", 3, 1, 8, 1);
@@ -58,7 +58,8 @@ public class LightLevel extends Module implements Renderable {
 				int light = mc.level.getBrightness(LightLayer.BLOCK, pos);
 				if (light > level.getInt()) continue;
 				if (skipSky.get() && mc.level.canSeeSky(pos)) continue;
-				building.add(new Mark(pos, light == 0 ? 0xFFFF3333 : 0xFFFFC233));
+				AABB box = new AABB(pos.getX() + 0.12, pos.getY() + 0.02, pos.getZ() + 0.12, pos.getX() + 0.88, pos.getY() + 0.06, pos.getZ() + 0.88);
+				building.add(new Mark(box, light == 0 ? 0xFFFF3333 : 0xFFFFC233));
 			}
 		}
 		scanX++;
@@ -68,8 +69,7 @@ public class LightLevel extends Module implements Renderable {
 	@Override
 	public void render2D(GuiGraphics g, float pt) {
 		for (Mark m : marks) {
-			BlockPos p = m.pos();
-			if (!Projector.projectBox(new AABB(p.getX() + 0.12, p.getY() + 0.02, p.getZ() + 0.12, p.getX() + 0.88, p.getY() + 0.06, p.getZ() + 0.88), rect)) continue;
+			if (!Projector.projectBox(m.box(), rect)) continue;
 			int x1 = (int) rect[0];
 			int y1 = (int) rect[1];
 			int x2 = Math.max(x1 + 2, (int) rect[2]);

@@ -1,4 +1,5 @@
 {
 	"key.category.nexoclient.main": "Nexo Client",
-	"key.nexoclient.gui": "Open ClickGUI"
+	"key.nexoclient.gui": "Open ClickGUI",
+	"key.nexoclient.windowgui": "Open Window GUI"
 }

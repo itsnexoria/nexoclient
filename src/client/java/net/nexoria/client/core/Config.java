@@ -25,6 +25,16 @@ import net.nexoria.client.setting.Setting;
 public final class Config {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static boolean loading;
+	private static String lastSeenVersion = "";
+
+	public static String lastSeenVersion() {
+		return lastSeenVersion;
+	}
+
+	public static void setLastSeenVersion(String v) {
+		lastSeenVersion = v;
+		save();
+	}
 
 	private Config() {}
 
@@ -129,6 +139,8 @@ public final class Config {
 		}
 		if (!extras) return root;
 
+		root.addProperty("_lastSeenVersion", lastSeenVersion);
+
 		JsonObject go = new JsonObject();
 		for (Category c : Category.values()) {
 			GuiState.Panel st = GuiState.get(c);
@@ -185,6 +197,9 @@ public final class Config {
 		// Every section is applied on its own, so one malformed entry can't throw away the rest of the config
 		// (the next save would then overwrite the user's file with defaults).
 		if (extras) {
+			section("last seen version", () -> {
+				if (root.has("_lastSeenVersion")) lastSeenVersion = root.get("_lastSeenVersion").getAsString();
+			});
 			section("license", () -> {
 				if (root.has("_license")) {
 					JsonObject lo = root.getAsJsonObject("_license");

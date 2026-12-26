@@ -1,5 +1,6 @@
 package net.nexoria.client.modules;
 
+import net.nexoria.client.core.AntiBot;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -32,6 +33,10 @@ public class TriggerBot extends Module {
 	private final NumberSetting hitSelect = num("Max Target Hurt Time", 10, 0, 10, 1);
 	private final NumberSetting missChance = num("Miss Chance %", 0, 0, 50, 1);
 	private final BoolSetting pauseUsing = bool("Pause While Using Item", false);
+	private final BoolSetting antiBot = bool("AntiBot", true);
+	private final BoolSetting teams = bool("Ignore Teammates", true);
+	private final BoolSetting creative = bool("Attack Creative Players", false);
+	private final BoolSetting skipShield = bool("Skip Blocking Targets", true);
 	private int wait;
 	private int watching;
 	private Entity watched;
@@ -53,8 +58,11 @@ public class TriggerBot extends Module {
 		Entity e = hit.getEntity();
 		if (!(e instanceof LivingEntity le) || !e.isAlive() || Friends.is(e)) return;
 		if (!invisible.get() && e.isInvisible()) return;
-		if (e instanceof Player) {
+		if (teams.get() && p.isAlliedTo(e)) return;
+		if (e instanceof Player pl) {
 			if (!players.get()) return;
+			if (pl.isSpectator() || (!creative.get() && pl.isCreative())) return;
+			if (antiBot.get() && AntiBot.isBot(e)) return;
 		} else if (e instanceof AbstractVillager) {
 			if (!villagers.get()) return;
 		} else if (e instanceof Animal) {
@@ -72,6 +80,8 @@ public class TriggerBot extends Module {
 		if (weaponOnly.get() && !(p.getMainHandItem().is(ItemTags.SWORDS) || p.getMainHandItem().is(ItemTags.AXES))) return;
 		// a crit needs you to be falling: wait for it instead of hitting on the ground
 		if (critsOnly.get() && (p.onGround() || p.fallDistance <= 0f || p.isInWater() || p.onClimbable())) return;
+		// hitting a raised shield does nothing unless you hold an axe
+		if (skipShield.get() && le.isBlocking() && !p.getMainHandItem().is(ItemTags.AXES)) return;
 		if (p.getAttackStrengthScale(0.5f) < 1.0f) return;
 		if (wait > 0) {
 			wait--;

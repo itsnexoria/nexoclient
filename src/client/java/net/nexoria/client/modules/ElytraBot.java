@@ -122,14 +122,14 @@ public class ElytraBot extends Module {
 			}
 			if (!autoTakeoff.get()) return;
 			if (p.onGround()) {
-				mc.options.keyJump.setDown(true);
+				press(mc.options.keyJump, true);
 			} else if (p.getDeltaMovement().y < 0) {
-				mc.options.keyJump.setDown(false);
+				press(mc.options.keyJump, false);
 				p.connection.send(new ServerboundPlayerCommandPacket(p, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
 			}
 			return;
 		}
-		mc.options.keyJump.setDown(false);
+		press(mc.options.keyJump, false);
 
 		// steer toward the target
 		float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -185,7 +185,7 @@ public class ElytraBot extends Module {
 
 	@Override
 	protected void onDisable() {
-		mc.options.keyJump.setDown(false);
+		press(mc.options.keyJump, false);
 	}
 
 	@Override

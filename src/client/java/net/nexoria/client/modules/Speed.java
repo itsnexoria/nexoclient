@@ -16,6 +16,8 @@ public class Speed extends Module {
 	private final BoolSetting inLiquids = bool("Work In Liquids", false);
 	private final BoolSetting sneakStops = bool("Sneak Disables", true);
 
+	private final BoolSetting instantStop = bool("Instant Stop", false);
+
 	public Speed() {
 		super("Speed", "Move faster. Bhop/LowHop also hop constantly while moving.", Category.MOVEMENT);
 	}
@@ -28,7 +30,11 @@ public class Speed extends Module {
 		if (sneakStops.get() && p.isShiftKeyDown()) return;
 		double fwd = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
 		double str = (mc.options.keyRight.isDown() ? 1 : 0) - (mc.options.keyLeft.isDown() ? 1 : 0);
-		if (fwd == 0 && str == 0) return;
+		if (fwd == 0 && str == 0) {
+			// no sliding after letting go
+			if (instantStop.get() && p.onGround()) p.setDeltaMovement(0, p.getDeltaMovement().y, 0);
+			return;
+		}
 
 		double yaw = Math.toRadians(p.getYRot());
 		double dx = fwd * -Math.sin(yaw) + str * -Math.cos(yaw);

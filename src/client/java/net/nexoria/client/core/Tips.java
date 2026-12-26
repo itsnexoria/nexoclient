@@ -56,6 +56,8 @@ public final class Tips {
 		t("KillAura", "Aim At", "Which part of the target your view points at: middle of the body, head or feet.");
 		t("KillAura", "Attack Jitter (ticks)", "Adds a small random pause between attacks so the rhythm isn't perfectly even.");
 		t("KillAura", "Pause In Screens", "Stops attacking while a menu or inventory is open.");
+		t("TriggerBot", "AntiBot", "Ignores fake players that servers use as bots or decoys.");
+		t("TriggerBot", "Attack Creative Players", "Also hits players in creative mode, who can't be hurt.");
 		t("TriggerBot", "Hostile Mobs Only", "Only hits hostile mobs, never passive animals.");
 		t("TriggerBot", "Crits Only", "Waits until you're falling so every hit is a critical hit.");
 		t("TriggerBot", "Extra Delay (ticks)", "Extra ticks to wait after the cooldown is ready. 0 hits as soon as possible.");
@@ -527,6 +529,8 @@ public final class Tips {
 		t("PacketLogger", "Output", "File writes to logs/nexoclient-packets.log, Chat prints lines in chat, Both does both.");
 		t("PacketLogger", "Chat Lines Per Second", "Caps chat output so it can't flood the screen.");
 		t("Client", "Custom Color", "Pick the Custom theme color with the hue, saturation and brightness bars.");
+		t("Client", "GUI Size", "How big the menu window is. Fill covers almost the whole screen, Compact is small.");
+		t("Client", "Menu Animations", "Slide-in when the menu opens and smooth highlight movement. Turn off for an instant, static menu.");
 		t("Client", "GUI Module Order", "Order of modules in the menu: Default, Alphabetical, or Enabled First.");
 		t("Client", "Auto Profile Per Server", "On joining a server, loads the profile you saved for it with .config here.");
 		t("LightLevel", "Radius", "How far around you it looks.");

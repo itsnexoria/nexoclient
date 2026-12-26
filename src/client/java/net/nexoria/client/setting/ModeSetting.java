@@ -30,6 +30,13 @@ public class ModeSetting extends Setting {
 		return modes[index].equalsIgnoreCase(mode);
 	}
 
+	/** Picks a mode by name; unknown names are ignored. */
+	public void set(String mode) {
+		for (int i = 0; i < modes.length; i++) {
+			if (modes[i].equalsIgnoreCase(mode)) index = i;
+		}
+	}
+
 	public void next() {
 		index = (index + 1) % modes.length;
 	}

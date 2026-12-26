@@ -24,6 +24,7 @@ import net.nexoria.client.NexoClient;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Renderable;
 import net.nexoria.client.core.ModuleManager;
+import net.nexoria.client.core.Tps;
 import net.nexoria.client.modules.ClientModule;
 
 public final class Hud {
@@ -106,6 +107,11 @@ public final class Hud {
 			double k = nether ? 8.0 : 1.0 / 8.0;
 			lines.add(String.format("%s  %.0f  %.0f", nether ? "Overworld" : "Nether", p.getX() * k, p.getZ() * k));
 		}
+		if (cm.tps.get() && !mc.hasSingleplayerServer()) {
+			float tps = Tps.get();
+			lines.add(tps < 0 ? "TPS  --" : String.format("TPS  %.1f", tps));
+			if (Tps.silence() > 2000) lines.add(String.format("Server not responding  %.1fs", Tps.silence() / 1000.0));
+		}
 		if (cm.fps.get()) lines.add("FPS  " + mc.getFps());
 		if (cm.clock.get()) lines.add(LocalTime.now().format(CLOCK));
 		int panelColor = (Math.round(255 * cm.hudOpacity.getInt() / 100f) << 24) | 0x101018;
@@ -118,11 +124,12 @@ public final class Hud {
 			y += h + 2;
 		}
 
-		if (cm.arrayList.get()) drawArrayList(g, mc, font, lh, cm.listSide.is("Left"));
+		if (cm.arrayList.get()) drawArrayList(g, mc, font, lh, cm.listSide.is("Left"), y + 2);
+		HudExtras.render(g, mc, cm);
 		Notifications.render(g, mc);
 	}
 
-	private static void drawArrayList(GuiGraphics g, Minecraft mc, Font font, int lh, boolean leftSide) {
+	private static void drawArrayList(GuiGraphics g, Minecraft mc, Font font, int lh, boolean leftSide, int panelBottom) {
 		// animate every module towards its on/off state
 		List<Module> shown = new ArrayList<>();
 		for (Module m : ModuleManager.MODULES) {
@@ -135,15 +142,17 @@ public final class Hud {
 			if (cur > 0f) shown.add(m);
 		}
 		if (ClientModule.INSTANCE != null && ClientModule.INSTANCE.listSort.is("Alphabetical")) shown.sort(Comparator.comparing((Module m) -> m.name));
-		else shown.sort(Comparator.comparingInt((Module m) -> font.width(m.name)).reversed());
+		else shown.sort(Comparator.comparingInt((Module m) -> font.width(m.name) + font.width(suffix(m))).reversed());
 
 		int screenW = mc.getWindow().getGuiScaledWidth();
 		int rowH = lh + 4;
-		float y = leftSide ? 78 : 4;
+		// stay below the vanilla potion icons in the top-right corner
+		float y = leftSide ? panelBottom : mc.player.getActiveEffects().isEmpty() ? 4 : 56;
 		int i = 0;
 		for (Module m : shown) {
 			float t = ANIM.get(m);
-			int w = font.width(m.name) + 10;
+			String info = suffix(m);
+			int w = font.width(m.name) + font.width(info) + 10;
 			int x = leftSide ? 3 - Math.round(w * (1f - t)) : screenW - Math.round(w * t) - 3;
 			int yy = Math.round(y);
 			int c1 = Theme.lerp(Theme.accent(i * 3), Theme.accent2(i * 3), 0.0f);
@@ -152,9 +161,17 @@ public final class Hud {
 			Draw.round(g, x, yy, w, rowH, 4, Theme.mulAlpha(0xC0101018, t), Theme.mulAlpha(0xC0101018, t), leftSide ? Draw.RIGHT : Draw.LEFT);
 			Draw.round(g, leftSide ? x : screenW - 5, yy, 2, rowH, 1, Theme.mulAlpha(c1, t), Theme.mulAlpha(c2, t), Draw.ALL);
 			if (t > 0.1f) g.drawString(font, m.name, x + (leftSide ? 7 : 5), yy + 3, Theme.mulAlpha(c1, t), true);
+			if (t > 0.1f && !info.isEmpty()) g.drawString(font, info, x + (leftSide ? 7 : 5) + font.width(m.name), yy + 3, Theme.mulAlpha(0xFF9A9AAE, t), true);
 
 			y += rowH * t;
 			i++;
 		}
+	}
+
+	private static String suffix(Module m) {
+		ClientModule cm = ClientModule.INSTANCE;
+		if (cm == null || !cm.listInfo.get()) return "";
+		String info = m.listInfo();
+		return info.isEmpty() ? "" : " " + info;
 	}
 }

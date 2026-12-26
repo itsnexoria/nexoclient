@@ -30,7 +30,8 @@ public final class License {
 	public static final String API_URL = "";
 
 	/** Modules that work without a license. */
-	private static final Set<String> FREE = Set.of("Client", "Panic", "AutoSprint", "Fullbright");
+	private static final Set<String> FREE = Set.of("Client", "Panic", "AutoSprint", "Fullbright", "Zoom",
+		"AutoRespawn", "AutoTool", "AutoEat", "AutoArmor", "AutoReconnect", "AntiAFK", "AutoFish", "Waypoints", "ChunkBorders", "LightLevel");
 
 	private static final long GRACE_MS = 24L * 60 * 60 * 1000;
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -41,7 +42,9 @@ public final class License {
 	private static volatile long expires;
 	private static volatile long lastOk;
 	private static volatile boolean updateAnnounced;
-	private static String key = "";
+	private static volatile String key = "";
+	/** Bumped on every check, so a slow reply for an older request (or an older key) is ignored. */
+	private static volatile long generation;
 
 	private License() {}
 
@@ -69,9 +72,15 @@ public final class License {
 	static void loadFromConfig(String k, long ok) {
 		key = k == null ? "" : k;
 		lastOk = ok;
+		// trust a recent successful check until the server answers, so premium modules aren't switched off at startup
+		valid = !key.isEmpty() && System.currentTimeMillis() - ok < GRACE_MS;
 	}
 
 	public static void setKey(String k) {
+		if (!k.trim().equals(key)) { // the offline grace period belongs to the previous key
+			lastOk = 0L;
+			valid = false;
+		}
 		key = k.trim();
 		Config.save();
 		check();
@@ -93,6 +102,7 @@ public final class License {
 	/** Asks the license API (async). Safe to call often. */
 	public static void check() {
 		if (!enabled()) return;
+		long mine = ++generation;
 		if (key.isEmpty()) {
 			valid = false;
 			status = "No key set. Use .license <key>";
@@ -111,41 +121,43 @@ public final class License {
 			.POST(HttpRequest.BodyPublishers.ofString(body.toString()))
 			.build();
 
-		HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> {
-			if (err != null) {
-				// server unreachable: keep working for a while if it was valid recently
-				boolean grace = System.currentTimeMillis() - lastOk < GRACE_MS;
-				valid = grace;
-				status = grace ? "License server unreachable (offline grace)" : "License server unreachable";
-				return;
-			}
-			try {
-				JsonObject o = JsonParser.parseString(resp.body()).getAsJsonObject();
-				boolean ok = o.has("valid") && o.get("valid").getAsBoolean();
-				boolean was = valid;
-				valid = ok;
-				tier = o.has("tier") && !o.get("tier").isJsonNull() ? o.get("tier").getAsString() : "";
-				expires = o.has("expires") && !o.get("expires").isJsonNull() ? o.get("expires").getAsLong() : 0;
-				status = ok ? "ok" : reasonText(o.has("reason") ? o.get("reason").getAsString() : "?");
-				if (ok) lastOk = System.currentTimeMillis();
+		// every result is applied on the game thread, and only if no newer check has started since
+		HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((resp, err) -> Minecraft.getInstance().execute(() -> {
+			if (mine != generation) return;
+			apply(resp, err);
+		}));
+	}
 
-				String latest = o.has("latestVersion") && !o.get("latestVersion").isJsonNull() ? o.get("latestVersion").getAsString() : "";
-				Minecraft mc = Minecraft.getInstance();
-				mc.execute(() -> {
-					// Config.save() reads module/friend/waypoint state, so it must run on the client thread, not this HTTP thread
-					if (ok) Config.save();
-					if (ok != was) {
-						Notifications.push(ok ? "License valid" : "License: " + status, ok ? 0xFF55FF88 : 0xFFFF5566);
-					}
-					if (!latest.isEmpty() && !latest.equals(version()) && !updateAnnounced) {
-						updateAnnounced = true;
-						Notifications.push("Update available: v" + latest, 0xFFFFD24D);
-					}
-				});
-			} catch (Exception e) {
-				status = "Bad response from license server";
+	private static void apply(HttpResponse<String> resp, Throwable err) {
+		if (err != null) {
+			// server unreachable: keep working for a while if it was valid recently
+			boolean grace = System.currentTimeMillis() - lastOk < GRACE_MS;
+			valid = grace;
+			status = grace ? "License server unreachable (offline grace)" : "License server unreachable";
+			return;
+		}
+		try {
+			JsonObject o = JsonParser.parseString(resp.body()).getAsJsonObject();
+			boolean ok = o.has("valid") && o.get("valid").getAsBoolean();
+			boolean was = valid;
+			valid = ok;
+			tier = o.has("tier") && !o.get("tier").isJsonNull() ? o.get("tier").getAsString() : "";
+			expires = o.has("expires") && !o.get("expires").isJsonNull() ? o.get("expires").getAsLong() : 0;
+			status = ok ? "ok" : reasonText(o.has("reason") ? o.get("reason").getAsString() : "?");
+			if (ok) lastOk = System.currentTimeMillis();
+
+			String latest = o.has("latestVersion") && !o.get("latestVersion").isJsonNull() ? o.get("latestVersion").getAsString() : "";
+			if (ok) Config.save();
+			if (ok != was) {
+				Notifications.push(ok ? "License valid" : "License: " + status, ok ? 0xFF55FF88 : 0xFFFF5566);
 			}
-		});
+			if (!latest.isEmpty() && !latest.equals(version()) && !updateAnnounced) {
+				updateAnnounced = true;
+				Notifications.push("Update available: v" + latest, 0xFFFFD24D);
+			}
+		} catch (Exception e) {
+			status = "Bad response from license server";
+		}
 	}
 
 	private static String reasonText(String r) {

@@ -30,6 +30,8 @@ public class AnchorAura extends Module {
 	private final NumberSetting delay = num("Delay (ticks)", 2, 0, 20, 1);
 	private final BoolSetting switchBack = bool("Switch Back", true);
 
+	private final BoolSetting instant = bool("Instant Detonate", true);
+
 	private BlockPos anchor;
 	private int charged;
 	private int timer;
@@ -92,8 +94,10 @@ public class AnchorAura extends Module {
 			inv.setSelectedSlot(glow);
 			use(p);
 			charged++;
-			timer = delay.getInt();
-			return;
+			if (!instant.get() || charged < charges.getInt()) {
+				timer = delay.getInt();
+				return;
+			}
 		}
 
 		// detonate with anything that isn't glowstone

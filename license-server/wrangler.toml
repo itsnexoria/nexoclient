@@ -1,0 +1,10 @@
+name = "nexo-license"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "PASTE_KV_ID_HERE"
+
+[vars]
+LATEST_VERSION = "1.3.0"

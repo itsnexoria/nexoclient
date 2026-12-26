@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Rotations;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.NumberSetting;
 
@@ -28,6 +29,7 @@ public class TreeFeller extends Module {
 	private final NumberSetting maxLogs = num("Max Logs", 150, 10, 500, 10);
 	private final BoolSetting topDown = bool("Top Down", true);
 	private final BoolSetting rotate = bool("Rotate", false);
+	private final BoolSetting silent = bool("Silent Rotations", false);
 	private final BoolSetting keepStump = bool("Keep Bottom Log", false);
 
 	private final List<BlockPos> logs = new ArrayList<>();
@@ -39,10 +41,31 @@ public class TreeFeller extends Module {
 	}
 
 	@Override
+	public boolean isMining() {
+		return current != null;
+	}
+
+	@Override
+	public void stopActions() {
+		stopMining();
+	}
+
+	/** Tells the server we gave up on the block, so no half-broken state is left behind. */
+	private void stopMining() {
+		if (current != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+		current = null;
+	}
+
+	@Override
+	public boolean pausesInScreens() {
+		return true;
+	}
+
+	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		if (mc.gameMode == null || mc.screen != null || !mc.options.keyAttack.isDown()) {
-			current = null;
+			stopMining();
 			if (!mc.options.keyAttack.isDown()) {
 				logs.clear();
 				start = null;
@@ -78,7 +101,10 @@ public class TreeFeller extends Module {
 		if (best == null) return;
 		if (keepStump.get() && best.equals(start) && logs.size() == 1) return;
 
-		if (rotate.get()) Rotations.face(p, Vec3.atCenterOf(best));
+		if (rotate.get()) {
+			if (silent.get()) SilentRotations.face(p, Vec3.atCenterOf(best));
+			else Rotations.face(p, Vec3.atCenterOf(best));
+		}
 		if (!best.equals(current)) {
 			mc.gameMode.startDestroyBlock(best, Direction.UP);
 			current = best;
@@ -115,13 +141,13 @@ public class TreeFeller extends Module {
 	protected void onDisable() {
 		logs.clear();
 		start = null;
-		current = null;
+		stopMining();
 	}
 
 	@Override
 	public void onWorldLeave() {
 		logs.clear();
 		start = null;
-		current = null;
+		stopMining();
 	}
 }

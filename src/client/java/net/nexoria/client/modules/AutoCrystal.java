@@ -3,6 +3,7 @@ package net.nexoria.client.modules;
 import net.nexoria.client.core.Humanize;
 import net.nexoria.client.core.Placer;
 import net.nexoria.client.core.Rotations;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.setting.ModeSetting;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,8 +54,17 @@ public class AutoCrystal extends Module {
 	private final BoolSetting switchBack = bool("Switch Back", true);
 	private final BoolSetting autoObsidian = bool("Auto Obsidian", false);
 	private final ModeSetting targeting = mode("Target Priority", "Closest", "Closest", "Lowest Health");
+	private final BoolSetting instant = bool("Instant Place", true);
+	private final BoolSetting silent = bool("Silent Rotations", false);
+	// most clients restore your old slot the instant a single place/break finishes, which means a rapid
+	// combo flickers your hotbar every tick - an obvious tell on a spectator's screen and in replay. holding
+	// the slot through a short grace window means it only flickers once per combo, not once per hit.
+	private final NumberSetting holdSlot = num("Hold Slot After Use (ticks)", 4, 0, 20, 1);
+	private final NumberSetting facePlace = num("Face Place Below HP", 8, 0, 36, 1);
 	private int timer;
+	private int placeTimer;
 	private int switchedFrom = -1;
+	private int settle = -1; // ticks left before we switch back off the crystal slot; -1 = not holding it
 
 	public AutoCrystal() {
 		super("AutoCrystal", "Places and breaks end crystals using estimated damage (enemy vs you).", Category.COMBAT);
@@ -65,18 +75,38 @@ public class AutoCrystal extends Module {
 		LocalPlayer p = mc.player;
 		if (mc.gameMode == null || mc.screen != null || p.isSpectator()) return;
 		if (Damage.effectiveHealth(p) < minHealth.get()) return;
-		if (timer > 0) {
-			timer--;
-			return;
-		}
+		// check before counting down, so a delay of N still skips N ticks
+		boolean canBreak = timer == 0;
+		boolean canPlace = placeTimer == 0;
+		if (timer > 0) timer--;
+		if (placeTimer > 0) placeTimer--;
 
 		Player target = findTarget(p);
 		if (target == null) return;
 		Vec3 eye = p.getEyePosition();
 		double r = range.get();
 
-		if (breakB.get() && breakBest(p, target, eye, r)) return;
-		if (place.get()) placeBest(p, target, eye, r);
+		boolean broke = breakB.get() && canBreak && breakBest(p, target, eye, r);
+		if (broke && !instant.get()) {
+			tickSettle(p);
+			return;
+		}
+		if (place.get() && canPlace) placeBest(p, target, eye, r, !broke);
+		tickSettle(p);
+	}
+
+	/** Counts the hold window down and only actually switches your hotbar back once it reaches zero. */
+	private void tickSettle(LocalPlayer p) {
+		if (settle < 0) return;
+		if (--settle < 0) {
+			if (switchBack.get() && switchedFrom >= 0) p.getInventory().setSelectedSlot(switchedFrom);
+			switchedFrom = -1;
+		}
+	}
+
+	/** A nearly dead target is worth a weak crystal. */
+	private double needed(Player target) {
+		return target.getHealth() + target.getAbsorptionAmount() <= facePlace.get() ? Math.min(1.5, minDamage.get()) : minDamage.get();
 	}
 
 	private boolean safe(LocalPlayer p, float selfDmg) {
@@ -95,7 +125,7 @@ public class AutoCrystal extends Module {
 			Vec3 center = c.position();
 			float dt = Damage.crystal(center.subtract(lead(target)), target);
 			float ds = Damage.crystal(center, p);
-			if (dt < minDamage.get() || !safe(p, ds)) continue;
+			if (dt < needed(target) || !safe(p, ds)) continue;
 			float score = dt - ds * 0.5f;
 			if (score > bestScore) {
 				bestScore = score;
@@ -103,14 +133,18 @@ public class AutoCrystal extends Module {
 			}
 		}
 		if (best == null) return false;
-		if (rotate.get()) Rotations.face(p, best.getBoundingBox().getCenter());
+		if (rotate.get()) {
+			Vec3 aimAt = best.getBoundingBox().getCenter();
+			if (silent.get()) { SilentRotations.face(p, aimAt); SilentRotations.sync(p); }
+			else { Rotations.face(p, aimAt); Rotations.sync(p); }
+		}
 		mc.gameMode.attack(p, best);
 		p.swing(InteractionHand.MAIN_HAND);
 		timer = delay.getInt() + jitter();
 		return true;
 	}
 
-	private void placeBest(LocalPlayer p, Player target, Vec3 eye, double r) {
+	private void placeBest(LocalPlayer p, Player target, Vec3 eye, double r, boolean mayBuild) {
 		InteractionHand hand;
 		if (p.getMainHandItem().is(Items.END_CRYSTAL)) {
 			hand = InteractionHand.MAIN_HAND;
@@ -137,25 +171,30 @@ public class AutoCrystal extends Module {
 		int ri = (int) Math.ceil(r);
 		BlockPos origin = p.blockPosition();
 		List<BlockPos> bases = new ArrayList<>();
+		BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
 		for (int x = -ri; x <= ri; x++) {
 			for (int y = -ri; y <= ri; y++) {
 				for (int z = -ri; z <= ri; z++) {
-					BlockPos pos = origin.offset(x, y, z);
+					// distance first: it is far cheaper than reading the block
+					probe.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
+					double ex = probe.getX() + 0.5 - eye.x, ey = probe.getY() + 1.0 - eye.y, ez = probe.getZ() + 0.5 - eye.z;
+					if (ex * ex + ey * ey + ez * ez > r * r) continue;
+					BlockPos pos = probe;
 					BlockState st = mc.level.getBlockState(pos);
 					if (!st.is(Blocks.OBSIDIAN) && !st.is(Blocks.BEDROCK)) continue;
-					if (Vec3.atCenterOf(pos).add(0, 0.5, 0).distanceToSqr(eye) > r * r) continue;
 					BlockPos a1 = pos.above();
 					if (!mc.level.getBlockState(a1).isAir() || !mc.level.getBlockState(pos.above(2)).isAir()) continue;
 					if (Vec3.atCenterOf(a1).distanceTo(target.position()) > 6.0) continue;
 					AABB cb = new AABB(a1.getX(), a1.getY(), a1.getZ(), a1.getX() + 1, a1.getY() + 2, a1.getZ() + 1);
 					if (!mc.level.getEntities((Entity) null, cb, e -> true).isEmpty()) continue;
-					bases.add(pos);
+					bases.add(pos.immutable());
 				}
 			}
 		}
 		if (bases.isEmpty()) {
-			placeObsidianBase(p, target);
-			restoreSlot(p);
+			// right after a break the crystal still occupies its spot, so no new obsidian yet
+			if (mayBuild) placeObsidianBase(p, target);
+			scheduleHold();
 			return;
 		}
 
@@ -167,7 +206,7 @@ public class AutoCrystal extends Module {
 			BlockPos b = bases.get(i);
 			Vec3 center = new Vec3(b.getX() + 0.5, b.getY() + 1.0, b.getZ() + 0.5);
 			float dt = Damage.crystal(center.subtract(lead(target)), target);
-			if (dt < minDamage.get()) continue;
+			if (dt < needed(target)) continue;
 			float ds = Damage.crystal(center, p);
 			if (!safe(p, ds)) continue;
 			float score = dt - ds * 0.5f;
@@ -177,16 +216,19 @@ public class AutoCrystal extends Module {
 			}
 		}
 		if (best == null) {
-			restoreSlot(p);
+			scheduleHold();
 			return;
 		}
 
 		Vec3 hitPos = Vec3.atCenterOf(best).add(0, 0.5, 0);
-		if (rotate.get()) Rotations.face(p, hitPos);
+		if (rotate.get()) {
+			if (silent.get()) { SilentRotations.face(p, hitPos); SilentRotations.sync(p); }
+			else { Rotations.face(p, hitPos); Rotations.sync(p); }
+		}
 		mc.gameMode.useItemOn(p, hand, new BlockHitResult(hitPos, Direction.UP, best, false));
 		p.swing(hand);
-		timer = placeDelay.getInt() + jitter();
-		restoreSlot(p);
+		placeTimer = placeDelay.getInt() + jitter();
+		scheduleHold();
 	}
 
 	/** How far the target is expected to move before the crystal goes off. Shifting the blast the other way is the same as moving them. */
@@ -199,9 +241,9 @@ public class AutoCrystal extends Module {
 		return delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0;
 	}
 
-	private void restoreSlot(LocalPlayer p) {
-		if (switchBack.get() && switchedFrom >= 0) p.getInventory().setSelectedSlot(switchedFrom);
-		switchedFrom = -1;
+	private void scheduleHold() {
+		if (switchedFrom < 0) return; // nothing was switched this call (already holding crystal, or autoSwitch is off)
+		settle = holdSlot.getInt();
 	}
 
 	/** No obsidian to put a crystal on near the target: lay one next to them so the next tick can use it. */
@@ -212,7 +254,7 @@ public class AutoCrystal extends Module {
 		for (Direction d : Direction.Plane.HORIZONTAL) {
 			BlockPos pos = target.blockPosition().relative(d).below();
 			if (Placer.inReach(pos, range.get()) && Placer.place(pos, slot)) {
-				timer = placeDelay.getInt() + jitter();
+				placeTimer = placeDelay.getInt() + jitter();
 				return;
 			}
 		}

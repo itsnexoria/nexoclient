@@ -18,6 +18,7 @@ import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Pathfinder;
 import net.nexoria.client.core.Renderable;
 import net.nexoria.client.core.Rotations;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.gui.Draw;
 import net.nexoria.client.gui.Projector;
 import net.nexoria.client.gui.Theme;
@@ -39,6 +40,7 @@ public class GoTo extends Module implements Renderable {
 	private final NumberSetting replan = num("Replan Every (ticks)", 100, 20, 400, 10);
 	private final NumberSetting arrive = num("Arrive Distance", 1.5, 0.5, 5.0, 0.5);
 	private final BoolSetting humanize = bool("Humanize Turning", true);
+	private final BoolSetting silent = bool("Silent Rotations (keep looking around)", false);
 	private final NumberSetting turnSpeed = num("Turn Speed", 0.45, 0.1, 1.0, 0.05);
 	private final BoolSetting showPath = bool("Show Path", true);
 	private final BoolSetting digThrough = bool("Dig Through Blocks When Stuck", false);
@@ -99,10 +101,32 @@ public class GoTo extends Module implements Renderable {
 		idx = 0;
 		timer = 0;
 		stuck = 0;
+		stuckCheck = 0;
 		helperBudget = helperTime.getInt();
-		mining = null;
+		stopMining();
 		if (mc.player != null) lastPos = mc.player.position();
 		if (target == null) Commands.say("GoTo has no target. Use .goto <x> <y> <z>");
+	}
+
+	@Override
+	public boolean isMining() {
+		return mining != null;
+	}
+
+	@Override
+	public void stopActions() {
+		stopMining();
+	}
+
+	/** Tells the server we gave up on the block, so no half-broken state is left behind. */
+	private void stopMining() {
+		if (mining != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+		mining = null;
+	}
+
+	@Override
+	public boolean pausesInScreens() {
+		return true;
 	}
 
 	@Override
@@ -156,7 +180,7 @@ public class GoTo extends Module implements Renderable {
 			}
 			if (runHelper(p)) return;
 		}
-		mining = null;
+		stopMining();
 		if (pathDone) {
 			timer = 0; // route finished but we're not there yet: plan again next tick
 			release();
@@ -171,8 +195,14 @@ public class GoTo extends Module implements Renderable {
 
 		Vec3 aim = new Vec3(c.x, p.getEyeY(), c.z);
 		float f = turnSpeed.getFloat();
-		if (f >= 0.99f) Rotations.face(p, aim);
-		else Rotations.smoothHuman(p, aim, f, 0f, humanize.get() ? 0.5f : 0f, humanize.get());
+		if (silent.get()) {
+			if (f >= 0.99f) SilentRotations.face(p, aim);
+			else SilentRotations.smoothHuman(p, aim, f, 0f, humanize.get() ? 0.5f : 0f, humanize.get());
+		} else if (f >= 0.99f) {
+			Rotations.face(p, aim);
+		} else {
+			Rotations.smoothHuman(p, aim, f, 0f, humanize.get() ? 0.5f : 0f, humanize.get());
+		}
 
 		double hx = next.getX() - from.getX();
 		double hz = next.getZ() - from.getZ();
@@ -181,14 +211,14 @@ public class GoTo extends Module implements Renderable {
 		boolean goingUp = next.getY() > p.blockPosition().getY();
 		boolean goingDown = next.getY() < p.blockPosition().getY();
 
-		mc.options.keyUp.setDown(!(climbing && goingDown)); // sliding down a ladder needs no keys
-		mc.options.keySprint.setDown(sprint.get() || gapJump);
-		mc.options.keyShift.setDown(p.isInWater() && goingDown);
+		press(mc.options.keyUp, !(climbing && goingDown)); // sliding down a ladder needs no keys
+		press(mc.options.keySprint, sprint.get() || gapJump);
+		press(mc.options.keyShift, p.isInWater() && goingDown);
 		boolean jump;
 		if (climbing) jump = goingUp;
 		else if (p.isInWater()) jump = swim.get() && !goingDown;
 		else jump = (goingUp || gapJump || p.horizontalCollision) && p.onGround();
-		mc.options.keyJump.setDown(jump);
+		press(mc.options.keyJump, jump);
 	}
 
 	/**
@@ -205,8 +235,8 @@ public class GoTo extends Module implements Renderable {
 		BlockPos ahead = feet.relative(dir);
 
 		if (pillar.get() && target.getY() > feet.getY() + 1 && Math.abs(dx) + Math.abs(dz) < 4) {
-			mc.options.keyUp.setDown(false);
-			mc.options.keyJump.setDown(p.onGround());
+			press(mc.options.keyUp, false);
+			press(mc.options.keyJump, p.onGround());
 			BlockPos below = feet.below();
 			if (!p.onGround() && mc.level.getBlockState(below).canBeReplaced()) {
 				int slot = Placer.findHotbar(s -> s.getItem() instanceof BlockItem);
@@ -220,7 +250,7 @@ public class GoTo extends Module implements Renderable {
 				BlockState st = mc.level.getBlockState(cell);
 				if (st.isAir() || st.getCollisionShape(mc.level, cell).isEmpty()) continue;
 				if (!st.getFluidState().isEmpty() || st.getDestroySpeed(mc.level, cell) < 0) continue;
-				mc.options.keyUp.setDown(false);
+				press(mc.options.keyUp, false);
 				if (helperTool.get()) pickTool(p, st);
 				if (!cell.equals(mining)) {
 					mc.gameMode.startDestroyBlock(cell, Direction.UP);
@@ -238,7 +268,7 @@ public class GoTo extends Module implements Renderable {
 			if (mc.level.getBlockState(floor).canBeReplaced() && mc.level.getBlockState(ahead).getCollisionShape(mc.level, ahead).isEmpty()) {
 				int slot = Placer.findHotbar(s -> s.getItem() instanceof BlockItem);
 				if (slot != -1) {
-					mc.options.keyUp.setDown(false);
+					press(mc.options.keyUp, false);
 					Placer.place(floor, slot);
 					return true;
 				}
@@ -246,9 +276,9 @@ public class GoTo extends Module implements Renderable {
 		}
 
 		// the way is clear: just walk
-		mc.options.keyUp.setDown(true);
-		mc.options.keySprint.setDown(sprint.get());
-		mc.options.keyJump.setDown(p.horizontalCollision && p.onGround());
+		press(mc.options.keyUp, true);
+		press(mc.options.keySprint, sprint.get());
+		press(mc.options.keyJump, p.horizontalCollision && p.onGround());
 		return true;
 	}
 
@@ -272,10 +302,10 @@ public class GoTo extends Module implements Renderable {
 	}
 
 	private void release() {
-		mc.options.keyUp.setDown(false);
-		mc.options.keySprint.setDown(false);
-		mc.options.keyJump.setDown(false);
-		mc.options.keyShift.setDown(false);
+		press(mc.options.keyUp, false);
+		press(mc.options.keySprint, false);
+		press(mc.options.keyJump, false);
+		press(mc.options.keyShift, false);
 	}
 
 	@Override

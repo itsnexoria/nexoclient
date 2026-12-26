@@ -27,6 +27,7 @@ import net.nexoria.client.setting.NumberSetting;
  * character stays where it was. Turning it off puts you back at the start.
  */
 public class Freecam extends Module implements PacketListener, Renderable {
+	private static Freecam instance;
 	private final NumberSetting speed = num("Speed", 1.0, 0.1, 10.0, 0.1);
 	private final NumberSetting vSpeed = num("Vertical Speed", 1.0, 0.1, 10.0, 0.1);
 	private final BoolSetting noClip = bool("Pass Through Blocks", true);
@@ -34,12 +35,13 @@ public class Freecam extends Module implements PacketListener, Renderable {
 	private final BoolSetting marker = bool("Show Where You Really Are", true);
 	private final BoolSetting returnToStart = bool("Return To Start On Disable", true);
 
-	private Vec3 startPos;
+	private volatile Vec3 startPos; // read by the packet hook, possibly from another thread
 	private float startYaw;
 	private float startPitch;
 
 	public Freecam() {
 		super("Freecam", "Look around freely. Your real character stays put as far as the server can tell.", Category.MOVEMENT);
+		instance = this;
 	}
 
 	@Override
@@ -58,11 +60,16 @@ public class Freecam extends Module implements PacketListener, Renderable {
 		startPitch = mc.player.getXRot();
 	}
 
+	/** Whether the movement hook should let the camera pass through blocks. */
+	public static boolean passThrough() {
+		Freecam f = instance;
+		return f != null && f.isEnabled() && f.noClip.get();
+	}
+
 	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		if (startPos == null) onEnable();
-		p.noPhysics = noClip.get();
 		p.fallDistance = 0;
 
 		double[] d = Move.direction(p);
@@ -78,7 +85,6 @@ public class Freecam extends Module implements PacketListener, Renderable {
 	protected void onDisable() {
 		LocalPlayer p = mc.player;
 		if (p != null) {
-			p.noPhysics = false;
 			p.setDeltaMovement(0, 0, 0);
 			if (returnToStart.get() && startPos != null) {
 				p.setPos(startPos.x, startPos.y, startPos.z);

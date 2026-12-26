@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Humanize;
 import net.nexoria.client.core.Module;
@@ -37,6 +38,11 @@ public class AutoFarm extends Module {
 	private final BoolSetting potatoes = bool("Potatoes", true);
 	private final BoolSetting beetroot = bool("Beetroot", true);
 	private final BoolSetting netherWart = bool("Nether Wart", true);
+
+	private final BoolSetting sugarCane = bool("Sugar Cane", true);
+	private final BoolSetting cactus = bool("Cactus", true);
+	private final BoolSetting bamboo = bool("Bamboo", false);
+	private final BoolSetting boneMeal = bool("Bone Meal Crops", false);
 
 	private final List<Replant> pending = new ArrayList<>();
 	private int wait;
@@ -84,6 +90,18 @@ public class AutoFarm extends Module {
 					BlockPos pos = origin.offset(x, y, z);
 					if (Vec3.atCenterOf(pos).distanceToSqr(eye) > r * r) continue;
 					BlockState st = mc.level.getBlockState(pos);
+					// tall plants: break the second block up so the bottom one keeps growing
+					if (tall(st.getBlock()) && mc.level.getBlockState(pos.below()).is(st.getBlock())
+						&& !mc.level.getBlockState(pos.below(2)).is(st.getBlock())) {
+						mc.gameMode.startDestroyBlock(pos, Direction.UP);
+						p.swing(InteractionHand.MAIN_HAND);
+						done++;
+						continue;
+					}
+					if (boneMeal.get() && st.getBlock() instanceof CropBlock young && !young.isMaxAge(st) && useBoneMeal(p, pos)) {
+						done++;
+						continue;
+					}
 					Item seed = matureSeed(st);
 					if (seed == null) continue;
 					mc.gameMode.startDestroyBlock(pos, Direction.UP);
@@ -94,6 +112,21 @@ public class AutoFarm extends Module {
 			}
 		}
 		if (done > 0) wait = delay.getInt() + (delayJitter.getInt() > 0 ? Humanize.between(0, delayJitter.getInt()) : 0);
+	}
+
+	private boolean tall(Block b) {
+		return (b == Blocks.SUGAR_CANE && sugarCane.get()) || (b == Blocks.CACTUS && cactus.get()) || (b == Blocks.BAMBOO && bamboo.get());
+	}
+
+	private boolean useBoneMeal(LocalPlayer p, BlockPos pos) {
+		int slot = Placer.findHotbar(s -> s.is(Items.BONE_MEAL));
+		if (slot == -1) return false;
+		int prev = p.getInventory().getSelectedSlot();
+		p.getInventory().setSelectedSlot(slot);
+		mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos.immutable(), false));
+		p.swing(InteractionHand.MAIN_HAND);
+		p.getInventory().setSelectedSlot(prev);
+		return true;
 	}
 
 	/** The item that plants this crop if it's fully grown and enabled, else null. */

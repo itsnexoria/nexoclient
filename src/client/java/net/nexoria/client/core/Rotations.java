@@ -1,5 +1,6 @@
 package net.nexoria.client.core;
 
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -71,5 +72,13 @@ public final class Rotations {
 		if (len < 1.0E-4) return 0;
 		double dot = Math.max(-1.0, Math.min(1.0, p.getLookAngle().dot(to) / len));
 		return Math.toDegrees(Math.acos(dot));
+	}
+
+	/**
+	 * Tells the server where you're looking right now. Without this the movement packet with the new rotation only goes
+	 * out on the next tick, so an attack sent this tick would be checked against the old direction.
+	 */
+	public static void sync(LocalPlayer p) {
+		p.connection.send(new ServerboundMovePlayerPacket.Rot(p.getYRot(), p.getXRot(), p.onGround(), p.horizontalCollision));
 	}
 }

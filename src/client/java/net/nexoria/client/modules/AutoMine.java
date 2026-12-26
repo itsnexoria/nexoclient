@@ -19,6 +19,7 @@ import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Commands;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Rotations;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.NumberSetting;
 
@@ -28,6 +29,7 @@ import net.nexoria.client.setting.NumberSetting;
  */
 public class AutoMine extends Module {
 	private final NumberSetting scanRange = num("Search Range", 16, 6, 48, 2);
+	private final BoolSetting silent = bool("Silent Rotations (keep looking around)", false);
 	private final BoolSetting coal = bool("Coal", false);
 	private final BoolSetting iron = bool("Iron", true);
 	private final BoolSetting copper = bool("Copper", false);
@@ -50,6 +52,27 @@ public class AutoMine extends Module {
 
 	public AutoMine() {
 		super("AutoMine", "Digs a straight line to the nearest ore of the types you pick, mining everything in the way.", Category.PLAYER);
+	}
+
+	@Override
+	public boolean isMining() {
+		return mining != null;
+	}
+
+	@Override
+	public void stopActions() {
+		stopMining();
+	}
+
+	/** Tells the server we gave up on the block, so no half-broken state is left behind. */
+	private void stopMining() {
+		if (mining != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+		mining = null;
+	}
+
+	@Override
+	public boolean pausesInScreens() {
+		return true;
 	}
 
 	@Override
@@ -77,8 +100,14 @@ public class AutoMine extends Module {
 
 		Vec3 center = Vec3.atCenterOf(target);
 		float f = turn.getFloat();
-		if (f >= 0.99f) Rotations.face(p, center);
-		else Rotations.smooth(p, center, f);
+		if (silent.get()) {
+			if (f >= 0.99f) SilentRotations.face(p, center);
+			else SilentRotations.smoothHuman(p, center, f, 0f, 0f, false);
+		} else if (f >= 0.99f) {
+			Rotations.face(p, center);
+		} else {
+			Rotations.smooth(p, center, f);
+		}
 
 		// what is the crosshair on, and is it in reach?
 		BlockHitResult hit = mc.hitResult instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK ? b : null;
@@ -96,7 +125,7 @@ public class AutoMine extends Module {
 				return;
 			}
 			if (autoTool.get()) pickTool(p, st);
-			mc.options.keyUp.setDown(false); // stand still while mining
+			press(mc.options.keyUp, false); // stand still while mining
 			if (!bp.equals(mining)) {
 				mc.gameMode.startDestroyBlock(bp, Direction.UP);
 				mining = bp;
@@ -107,9 +136,9 @@ public class AutoMine extends Module {
 			return;
 		}
 
-		mining = null;
+		stopMining();
 		if (walk.get()) {
-			mc.options.keyUp.setDown(true);
+			press(mc.options.keyUp, true);
 			if (p.horizontalCollision && p.onGround()) p.setDeltaMovement(p.getDeltaMovement().x, 0.42, p.getDeltaMovement().z);
 		}
 	}
@@ -176,12 +205,12 @@ public class AutoMine extends Module {
 	}
 
 	private void release() {
-		mc.options.keyUp.setDown(false);
+		press(mc.options.keyUp, false);
 	}
 
 	private void halt(String why) {
 		release();
-		mining = null;
+		stopMining();
 		Commands.say("AutoMine stopped: " + why);
 		setEnabled(false);
 	}
@@ -190,12 +219,12 @@ public class AutoMine extends Module {
 	protected void onDisable() {
 		release();
 		target = null;
-		mining = null;
+		stopMining();
 	}
 
 	@Override
 	public void onWorldLeave() {
 		target = null;
-		mining = null;
+		stopMining();
 	}
 }

@@ -2,6 +2,7 @@ package net.nexoria.client.core;
 
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -22,6 +23,15 @@ import net.minecraft.world.level.block.Block;
 public final class Schematic {
 	public record Entry(int x, int y, int z, Block block) {}
 
+	// Limits, because these files come from strangers: a tiny file must not be able to freeze or crash the game.
+	private static final long MAX_FILE_BYTES = 16L * 1024 * 1024;
+	private static final long MAX_UNPACKED_BYTES = 64L * 1024 * 1024;
+	private static final int MAX_DIMENSION = 512;
+	private static final long MAX_VOLUME = 8_000_000L;
+	private static final int MAX_BLOCKS = 500_000;
+	private static final int MAX_DEPTH = 32;
+	private static final int MAX_ELEMENTS = 8_000_000;
+
 	public final String name;
 	public final List<Entry> blocks = new ArrayList<>();
 	public int sizeX;
@@ -34,8 +44,19 @@ public final class Schematic {
 
 	// ---------------------------------------------------------------- loading
 
-	@SuppressWarnings("unchecked")
 	public static Schematic load(Path file) throws IOException {
+		if (Files.size(file) > MAX_FILE_BYTES) throw new IOException("File is too large (limit 16 MB)");
+		try {
+			return parse(file);
+		} catch (RuntimeException e) {
+			throw new IOException("Broken or unsupported schematic (" + e.getClass().getSimpleName() + ")", e);
+		} catch (StackOverflowError e) {
+			throw new IOException("Schematic is nested too deeply");
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Schematic parse(Path file) throws IOException {
 		Object root;
 		try (InputStream raw = new BufferedInputStream(Files.newInputStream(file))) {
 			raw.mark(4);
@@ -43,11 +64,11 @@ public final class Schematic {
 			int b2 = raw.read();
 			raw.reset();
 			InputStream in = (b1 == 0x1f && b2 == 0x8b) ? new GZIPInputStream(raw) : raw; // schematics are normally gzipped
-			DataInputStream data = new DataInputStream(in);
+			DataInputStream data = new DataInputStream(new Capped(in, MAX_UNPACKED_BYTES));
 			int type = data.readUnsignedByte();
 			if (type != 10) throw new IOException("Not an NBT file");
 			data.readUTF();
-			root = readPayload(data, 10);
+			root = readPayload(data, 10, 0);
 		}
 
 		Map<String, Object> top = (Map<String, Object>) root;
@@ -57,6 +78,21 @@ public final class Schematic {
 		else readSponge(s, top.containsKey("Schematic") ? (Map<String, Object>) top.get("Schematic") : top);
 		if (s.blocks.isEmpty()) throw new IOException("No blocks found (unsupported or empty file)");
 		return s;
+	}
+
+	/** Width, height and length, rejected if absurd. */
+	private static long volume(int x, int y, int z) throws IOException {
+		if (x <= 0 || y <= 0 || z <= 0 || x > MAX_DIMENSION || y > MAX_DIMENSION || z > MAX_DIMENSION) {
+			throw new IOException("Unsupported size " + x + "x" + y + "x" + z + " (limit " + MAX_DIMENSION + " per side)");
+		}
+		long v = (long) x * y * z;
+		if (v > MAX_VOLUME) throw new IOException("Schematic is too large (" + v + " cells, limit " + MAX_VOLUME + ")");
+		return v;
+	}
+
+	private void add(int x, int y, int z, Block b) throws IOException {
+		if (blocks.size() >= MAX_BLOCKS) throw new IOException("Too many blocks (limit " + MAX_BLOCKS + ")");
+		blocks.add(new Entry(x, y, z, b));
 	}
 
 	@SuppressWarnings("unchecked")
@@ -86,11 +122,12 @@ public final class Schematic {
 
 		int pos = 0;
 		int index = 0;
-		int total = s.sizeX * s.sizeY * s.sizeZ;
+		long total = volume(s.sizeX, s.sizeY, s.sizeZ);
 		while (pos < data.length && index < total) {
 			int value = 0;
 			int shift = 0;
 			while (true) { // variable-length integer
+				if (pos >= data.length || shift > 28) throw new IOException("Damaged block data");
 				int b = data[pos++] & 0xFF;
 				value |= (b & 0x7F) << shift;
 				if ((b & 0x80) == 0) break;
@@ -101,18 +138,19 @@ public final class Schematic {
 				int x = index % s.sizeX;
 				int z = (index / s.sizeX) % s.sizeZ;
 				int y = index / (s.sizeX * s.sizeZ);
-				s.blocks.add(new Entry(x, y, z, b));
+				s.add(x, y, z, b);
 			}
 			index++;
 		}
 	}
 
 	@SuppressWarnings("unchecked")
-	private static void readStructure(Schematic s, Map<String, Object> t) {
+	private static void readStructure(Schematic s, Map<String, Object> t) throws IOException {
 		List<Object> size = (List<Object>) t.get("size");
 		s.sizeX = ((Number) size.get(0)).intValue();
 		s.sizeY = ((Number) size.get(1)).intValue();
 		s.sizeZ = ((Number) size.get(2)).intValue();
+		volume(s.sizeX, s.sizeY, s.sizeZ);
 		List<Object> palette = (List<Object>) t.get("palette");
 		List<Block> blocks = new ArrayList<>();
 		for (Object o : palette) blocks.add(BlockLists.parse((String) ((Map<String, Object>) o).get("Name")));
@@ -120,7 +158,7 @@ public final class Schematic {
 			Map<String, Object> e = (Map<String, Object>) o;
 			List<Object> p = (List<Object>) e.get("pos");
 			Block b = blocks.get(((Number) e.get("state")).intValue());
-			if (b != null) s.blocks.add(new Entry(((Number) p.get(0)).intValue(), ((Number) p.get(1)).intValue(), ((Number) p.get(2)).intValue(), b));
+			if (b != null) s.add(((Number) p.get(0)).intValue(), ((Number) p.get(1)).intValue(), ((Number) p.get(2)).intValue(), b);
 		}
 	}
 
@@ -169,7 +207,9 @@ public final class Schematic {
 
 			int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(palette.size() - 1));
 			long mask = (1L << bits) - 1;
-			int total = sx * sy * sz;
+			int total = (int) volume(sx, sy, sz);
+			if (palette.isEmpty()) throw new IOException("Empty palette");
+			if (states.length < (total * (long) bits + 63) / 64) throw new IOException("Damaged block data");
 			for (int i = 0; i < total; i++) {
 				long bitIndex = (long) i * bits;
 				int start = (int) (bitIndex >> 6);
@@ -181,6 +221,7 @@ public final class Schematic {
 				int x = i % sx;
 				int z = (i / sx) % sz;
 				int y = i / (sx * sz);
+				if (pending.size() >= MAX_BLOCKS) throw new IOException("Too many blocks (limit " + MAX_BLOCKS + ")");
 				pending.add(new int[] {ox + x, oy + y, oz + z, idx});
 			}
 		}
@@ -195,7 +236,7 @@ public final class Schematic {
 			maxX = Math.max(maxX, x);
 			maxY = Math.max(maxY, y);
 			maxZ = Math.max(maxZ, z);
-			s.blocks.add(new Entry(x, y, z, blockList.get(p[3])));
+			s.add(x, y, z, blockList.get(p[3]));
 		}
 		s.sizeX = maxX + 1;
 		s.sizeY = maxY + 1;
@@ -208,7 +249,14 @@ public final class Schematic {
 
 	// ---------------------------------------------------------------- NBT reader
 
-	private static Object readPayload(DataInputStream in, int type) throws IOException {
+	private static int length(DataInputStream in) throws IOException {
+		int n = in.readInt();
+		if (n < 0 || n > MAX_ELEMENTS) throw new IOException("Unreasonable array length " + n);
+		return n;
+	}
+
+	private static Object readPayload(DataInputStream in, int type, int depth) throws IOException {
+		if (depth > MAX_DEPTH) throw new IOException("Schematic is nested too deeply");
 		switch (type) {
 			case 1: return in.readByte();
 			case 2: return in.readShort();
@@ -217,16 +265,17 @@ public final class Schematic {
 			case 5: return in.readFloat();
 			case 6: return in.readDouble();
 			case 7: {
-				byte[] a = new byte[in.readInt()];
+				byte[] a = new byte[length(in)];
 				in.readFully(a);
 				return a;
 			}
 			case 8: return in.readUTF();
 			case 9: {
 				int itemType = in.readUnsignedByte();
-				int n = in.readInt();
-				List<Object> list = new ArrayList<>(Math.max(0, Math.min(n, 1 << 20)));
-				for (int i = 0; i < n; i++) list.add(readPayload(in, itemType));
+				int n = length(in);
+				if (itemType == 0 && n > 0) throw new IOException("Damaged list");
+				List<Object> list = new ArrayList<>(Math.min(n, 1 << 16));
+				for (int i = 0; i < n; i++) list.add(readPayload(in, itemType, depth + 1));
 				return list;
 			}
 			case 10: {
@@ -235,21 +284,45 @@ public final class Schematic {
 					int t = in.readUnsignedByte();
 					if (t == 0) break;
 					String key = in.readUTF();
-					map.put(key, readPayload(in, t));
+					map.put(key, readPayload(in, t, depth + 1));
 				}
 				return map;
 			}
 			case 11: {
-				int[] a = new int[in.readInt()];
+				int[] a = new int[length(in)];
 				for (int i = 0; i < a.length; i++) a[i] = in.readInt();
 				return a;
 			}
 			case 12: {
-				long[] a = new long[in.readInt()];
+				long[] a = new long[length(in)];
 				for (int i = 0; i < a.length; i++) a[i] = in.readLong();
 				return a;
 			}
 			default: throw new IOException("Unknown NBT tag " + type);
+		}
+	}
+
+	/** Stops a "zip bomb": fails once more than the limit has been unpacked. */
+	private static final class Capped extends FilterInputStream {
+		private long left;
+
+		Capped(InputStream in, long limit) {
+			super(in);
+			this.left = limit;
+		}
+
+		@Override
+		public int read() throws IOException {
+			int b = super.read();
+			if (b >= 0 && --left < 0) throw new IOException("Schematic unpacks to more than 64 MB");
+			return b;
+		}
+
+		@Override
+		public int read(byte[] buf, int off, int len) throws IOException {
+			int n = super.read(buf, off, len);
+			if (n > 0 && (left -= n) < 0) throw new IOException("Schematic unpacks to more than 64 MB");
+			return n;
 		}
 	}
 }

@@ -25,6 +25,7 @@ public class Tunnel extends Module {
 	private final BoolSetting walk = bool("Walk Forward", true);
 	private final BoolSetting lockYaw = bool("Lock To Straight Line", true);
 	private final BoolSetting rotate = bool("Rotate To Blocks", false);
+	private final BoolSetting silent = bool("Silent Rotations", false);
 	private final BoolSetting stopFluids = bool("Stop At Lava/Water", true);
 	private final BoolSetting stopDrops = bool("Stop At Drops", true);
 	private final BoolSetting stopHurt = bool("Stop When Hurt", true);
@@ -32,6 +33,27 @@ public class Tunnel extends Module {
 
 	public Tunnel() {
 		super("Tunnel", "Digs a straight tunnel the way you face. Stops at lava, water and drops.", Category.PLAYER);
+	}
+
+	@Override
+	public boolean isMining() {
+		return current != null;
+	}
+
+	@Override
+	public void stopActions() {
+		stopMining();
+	}
+
+	/** Tells the server we gave up on the block, so no half-broken state is left behind. */
+	private void stopMining() {
+		if (current != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+		current = null;
+	}
+
+	@Override
+	public boolean pausesInScreens() {
+		return true;
 	}
 
 	@Override
@@ -70,11 +92,14 @@ public class Tunnel extends Module {
 		}
 
 		if (!targets.isEmpty()) {
-			mc.options.keyUp.setDown(false);
+			press(mc.options.keyUp, false);
 			// nearest slice first, then lowest: clears the floor row before the roof
 			targets.sort(Comparator.comparingDouble((BlockPos b) -> b.distSqr(base)).thenComparingInt((BlockPos b) -> b.getY()));
 			BlockPos best = targets.get(0);
-			if (rotate.get()) Rotations.face(p, Vec3.atCenterOf(best));
+			if (rotate.get()) {
+				if (silent.get()) SilentRotations.face(p, Vec3.atCenterOf(best));
+				else Rotations.face(p, Vec3.atCenterOf(best));
+			}
 			if (!best.equals(current)) {
 				mc.gameMode.startDestroyBlock(best, Direction.UP);
 				current = best;
@@ -85,30 +110,30 @@ public class Tunnel extends Module {
 			return;
 		}
 
-		current = null;
+		stopMining();
 		if (!walk.get()) return;
 		if (stopDrops.get() && SafeWalk.airBelow(p.getX() + dir.getStepX() * 1.5, p.getY(), p.getZ() + dir.getStepZ() * 1.5, 2)) {
 			halt("drop ahead");
 			return;
 		}
-		mc.options.keyUp.setDown(true);
+		press(mc.options.keyUp, true);
 	}
 
 	private void halt(String why) {
-		mc.options.keyUp.setDown(false);
-		current = null;
+		press(mc.options.keyUp, false);
+		stopMining();
 		Commands.say("Tunnel stopped: " + why);
 		setEnabled(false);
 	}
 
 	@Override
 	protected void onDisable() {
-		mc.options.keyUp.setDown(false);
-		current = null;
+		press(mc.options.keyUp, false);
+		stopMining();
 	}
 
 	@Override
 	public void onWorldLeave() {
-		current = null;
+		stopMining();
 	}
 }

@@ -19,6 +19,7 @@ public class FastPlace extends Module {
 
 	@Override
 	public void onTick() {
+		if (mc.screen != null) return;
 		ItemStack held = mc.player.getMainHandItem();
 		boolean isBlock = held.getItem() instanceof BlockItem;
 		boolean isThrow = held.is(Items.ENDER_PEARL) || held.is(Items.SNOWBALL) || held.is(Items.EGG)

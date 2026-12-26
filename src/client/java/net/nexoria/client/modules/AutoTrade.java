@@ -30,6 +30,7 @@ public class AutoTrade extends Module {
 	private int trades;
 	private int waiting;
 	private int lastOffer = -1;
+	private boolean finished; // nothing more to do on this villager screen
 	private boolean hinted;
 
 	public AutoTrade() {
@@ -43,6 +44,7 @@ public class AutoTrade extends Module {
 			trades = 0;
 			waiting = 0;
 			lastOffer = -1;
+			finished = false;
 			return;
 		}
 		MerchantMenu menu = scr.getMenu();
@@ -52,7 +54,7 @@ public class AutoTrade extends Module {
 			return;
 		}
 		hinted = false;
-		if (timer-- > 0) return;
+		if (finished || timer-- > 0) return;
 		rearm();
 
 		// step 2: the villager answered and the trade result is sitting in the output slot, so take it
@@ -92,6 +94,7 @@ public class AutoTrade extends Module {
 	}
 
 	private void finish(LocalPlayer p) {
+		finished = true;
 		if (closeWhenDone.get()) p.closeContainer();
 	}
 
@@ -112,6 +115,7 @@ public class AutoTrade extends Module {
 
 	@Override
 	protected void onDisable() {
+		finished = false;
 		trades = 0;
 		waiting = 0;
 	}

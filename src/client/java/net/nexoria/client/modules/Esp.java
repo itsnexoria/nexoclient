@@ -23,7 +23,7 @@ public class Esp extends Module {
 	private final BoolSetting items = bool("Items", false);
 	private final BoolSetting invisible = bool("Invisible", true);
 	private final BoolSetting teams = bool("Ignore Teammates", false);
-	private final ModeSetting colorMode = mode("Color", "Type", "Type", "Health", "Distance", "Rainbow");
+	private final ModeSetting colorMode = mode("Color", "Type", "Type", "Health", "Distance", "Rainbow", "Chams");
 	private final NumberSetting range = num("Range", 96, 16, 512, 16);
 
 	public Esp() {
@@ -61,6 +61,11 @@ public class Esp extends Module {
 			}
 			if (esp.colorMode.is("Rainbow")) {
 				return Mth.hsvToRgb((System.currentTimeMillis() % 3000L) / 3000f, 0.7f, 1f) & 0xFFFFFF;
+			}
+			// the glow outline already renders straight through walls - what a real chams view adds on top
+			// is telling you AT A GLANCE whether that's because there's a wall in the way or they're just right there
+			if (esp.colorMode.is("Chams") && mc.player != null) {
+				return mc.player.hasLineOfSight(e) ? 0xFF55FF55 : 0xFFFF5555;
 			}
 		}
 		if (e instanceof Player) return 0xFF6BD6;

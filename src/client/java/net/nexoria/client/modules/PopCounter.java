@@ -49,6 +49,10 @@ public class PopCounter extends Module implements PacketListener, Renderable {
 		return true;
 	}
 
+	private void prune(int now) {
+		counts.entrySet().removeIf(e -> now - e.getValue()[1] > forgetAfter.getInt() * 20 * 4);
+	}
+
 	private void handle(ClientboundEntityEventPacket packet) {
 		if (mc.level == null || mc.player == null) return;
 		Entity e = packet.getEntity(mc.level);
@@ -59,6 +63,7 @@ public class PopCounter extends Module implements PacketListener, Renderable {
 		if (!me && onlyFriendsAndFoes.get() && pl.distanceTo(mc.player) > maxDistance.get()) return;
 
 		int now = (int) (mc.level.getGameTime() & 0x7FFFFFFF);
+		prune(now);
 		names.put(pl.getUUID(), pl.getName().getString());
 		int[] c = counts.computeIfAbsent(pl.getUUID(), k -> new int[] {0, now});
 		if (now - c[1] > forgetAfter.getInt() * 20) c[0] = 0; // it's been a while: a fresh fight
@@ -93,6 +98,7 @@ public class PopCounter extends Module implements PacketListener, Renderable {
 
 	@Override
 	public void onWorldLeave() {
+		names.clear();
 		counts.clear();
 	}
 }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
@@ -19,6 +20,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.nexoria.client.core.AntiBot;
+import net.nexoria.client.core.Backtrack;
+import net.nexoria.client.core.Predict;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Friends;
 import net.nexoria.client.core.Humanize;
@@ -34,7 +38,7 @@ public class KillAura extends Module {
 
 	// ---- who to attack ----
 	private final NumberSetting range = num("Range", 3.5, 1.0, 6.0, 0.1);
-	private final ModeSetting priority = mode("Priority", "Distance", "Distance", "Health", "Angle", "Armor", "Hurt Time");
+	private final ModeSetting priority = mode("Priority", "Distance", "Distance", "Health", "Angle", "Armor", "Hurt Time", "Smart");
 	private final BoolSetting players = bool("Players", true);
 	private final BoolSetting mobs = bool("Mobs", false);
 	private final BoolSetting animals = bool("Animals", false);
@@ -74,7 +78,17 @@ public class KillAura extends Module {
 	private final BoolSetting pauseInScreens = bool("Pause In Screens", true);
 	private final BoolSetting pauseUsing = bool("Pause While Using Item", false);
 
+	private final BoolSetting smartCrit = bool("Smart Crit", false);
+	private final BoolSetting silent = bool("Silent Rotations", false);
+	private final BoolSetting backtrack = bool("Backtrack", false);
+	private final NumberSetting backtrackMs = num("Backtrack Window (ms)", 200, 50, 500, 10);
+	private final BoolSetting predict = bool("Predict Movement", false);
+	private final NumberSetting predictScale = num("Predict Strength", 1.0, 0.1, 3.0, 0.1);
+	private final BoolSetting expandHitbox = bool("Expand Hitbox", false);
+	private final NumberSetting expandAmount = num("Expand Amount", 0.15, 0.05, 0.6, 0.05);
+
 	private int attackDelay;
+	private int beforeAxe = -1;
 	private int cycleIndex;
 	private int hitsOnCurrent;
 	private Entity current;
@@ -84,6 +98,11 @@ public class KillAura extends Module {
 
 	public KillAura() {
 		super("KillAura", "Auto-attacks targets in range.", Category.COMBAT);
+	}
+
+	@Override
+	public String listInfo() {
+		return String.format("%.1f", range.get());
 	}
 
 	@Override
@@ -108,6 +127,7 @@ public class KillAura extends Module {
 			cands.add(e);
 		}
 		if (cands.isEmpty()) {
+			restoreAfterShield();
 			lastTarget = null;
 			current = null;
 			return;
@@ -118,6 +138,9 @@ public class KillAura extends Module {
 		else if (priority.is("Angle")) cmp = Comparator.comparingDouble(e -> angle(look, eye, e));
 		else if (priority.is("Armor")) cmp = Comparator.comparingInt(e -> ((LivingEntity) e).getArmorValue());
 		else if (priority.is("Hurt Time")) cmp = Comparator.comparingInt(e -> ((LivingEntity) e).hurtTime);
+		// Smart: low health, close and not in hurt immunity
+		else if (priority.is("Smart")) cmp = Comparator.comparingDouble(e -> ((LivingEntity) e).getHealth() + ((LivingEntity) e).getAbsorptionAmount()
+			+ Math.sqrt(e.getBoundingBox().distanceToSqr(eye)) * 2.0 + ((LivingEntity) e).hurtTime);
 		else cmp = Comparator.comparingDouble(e -> e.getBoundingBox().distanceToSqr(eye));
 		cands.sort(cmp);
 
@@ -131,8 +154,14 @@ public class KillAura extends Module {
 		if (rotate.get()) {
 			Vec3 c = aimPoint(first, eye);
 			boolean plain = rotSpeed.get() >= 0.99 && maxTurn.get() == 0 && wobble.get() == 0 && !gcd.get();
-			if (plain) Rotations.face(p, c);
-			else Rotations.smoothHuman(p, c, rotSpeed.getFloat(), maxTurn.getFloat(), wobble.getFloat(), gcd.get());
+			if (silent.get()) {
+				if (plain) SilentRotations.face(p, c);
+				else SilentRotations.smoothHuman(p, c, rotSpeed.getFloat(), maxTurn.getFloat(), wobble.getFloat(), gcd.get());
+			} else if (plain) {
+				Rotations.face(p, c);
+			} else {
+				Rotations.smoothHuman(p, c, rotSpeed.getFloat(), maxTurn.getFloat(), wobble.getFloat(), gcd.get());
+			}
 		}
 
 		if (attackDelay > 0) {
@@ -140,7 +169,19 @@ public class KillAura extends Module {
 			return;
 		}
 		if (cooldown.get() && p.getAttackStrengthScale(0.5f) < cooldownPct.get() / 100.0) return;
-		if (raycast.get() && !looksAt(p, first, r)) return;
+		// mid-jump and still rising: hold the hit until you start falling so it lands as a crit
+		if (smartCrit.get() && !p.onGround() && !p.getAbilities().flying && !p.isFallFlying() && !p.isInWater() && !p.onClimbable() && p.getDeltaMovement().y >= 0) return;
+		// backtrack trades a little of the server's trust in "when" for a lot more in "where": raycasting and
+		// distance checks use where the target actually was a moment ago, covering the gap a server-side anticheat
+		// usually punishes strafe-dodges for, instead of where they already strafed to by the time this tick runs
+		// backtrack looks at where they were; predict looks at where they're headed - never meaningfully both at once
+		AABB hitbox = backtrack.get() ? Backtrack.boxAt(first, backtrackMs.getInt())
+			: predict.get() ? Predict.boxAhead(first, Predict.leadTicks(pingMs(p)) * predictScale.get())
+			: first.getBoundingBox();
+		// the hitbox the server actually checks against never grows - this only widens what WE raycast and target against,
+		// which reads as better reaction time rather than a hack, since the server-side box is untouched either way
+		if (expandHitbox.get()) hitbox = hitbox.inflate(expandAmount.get());
+		if (raycast.get() && !looksAt(p, hitbox, r)) return;
 
 		List<Entity> targets = new ArrayList<>();
 		targets.add(first);
@@ -155,11 +196,17 @@ public class KillAura extends Module {
 
 		// an axe knocks a raised shield down, so swap to one when the target is blocking
 		int axe = shieldBreaker.get() && first instanceof LivingEntity fl && fl.isBlocking() ? hotbarAxe(p) : -1;
-		if (axe >= 0) p.getInventory().setSelectedSlot(axe);
-		else AutoWeapon.apply(p);
+		if (axe >= 0) {
+			if (beforeAxe < 0) beforeAxe = p.getInventory().getSelectedSlot();
+			p.getInventory().setSelectedSlot(axe);
+		} else {
+			restoreAfterShield(); // the shield is down again
+			AutoWeapon.apply(p);
+		}
 		if (Humanize.chance(missChance.get())) {
 			p.swing(InteractionHand.MAIN_HAND); // a whiff, like a real player sometimes has
 		} else {
+			if (rotate.get()) { if (silent.get()) SilentRotations.sync(p); else Rotations.sync(p); }
 			Criticals.tryCrit(p);
 			for (Entity e : targets) mc.gameMode.attack(p, e);
 			p.swing(InteractionHand.MAIN_HAND);
@@ -189,14 +236,19 @@ public class KillAura extends Module {
 	}
 
 	/** True when the line of sight from your eyes along your current view hits the target's hitbox. */
-	private boolean looksAt(LocalPlayer p, Entity e, double reach) {
+	private boolean looksAt(LocalPlayer p, AABB box, double reach) {
 		Vec3 eye = p.getEyePosition();
 		Vec3 end = eye.add(p.getLookAngle().scale(reach + 0.5));
-		return e.getBoundingBox().inflate(0.05).clip(eye, end).isPresent();
+		return box.inflate(0.05).clip(eye, end).isPresent();
+	}
+
+	private static double pingMs(LocalPlayer p) {
+		net.minecraft.client.multiplayer.PlayerInfo info = Minecraft.getInstance().getConnection() == null ? null : Minecraft.getInstance().getConnection().getPlayerInfo(p.getUUID());
+		return info == null ? 60.0 : Math.max(0, info.getLatency());
 	}
 
 	private Vec3 aimPoint(Entity e, Vec3 eye) {
-		AABB b = e.getBoundingBox();
+		AABB b = predict.get() && !backtrack.get() ? Predict.boxAhead(e, Predict.leadTicks(pingMs(mc.player)) * predictScale.get()) : e.getBoundingBox();
 		Vec3 c = b.getCenter();
 		if (aimAt.is("Head")) return new Vec3(c.x, e.getEyeY(), c.z);
 		if (aimAt.is("Feet")) return new Vec3(c.x, b.minY + 0.2, c.z);
@@ -219,8 +271,14 @@ public class KillAura extends Module {
 		return c;
 	}
 
+	private void restoreAfterShield() {
+		if (beforeAxe >= 0 && mc.player != null) mc.player.getInventory().setSelectedSlot(beforeAxe);
+		beforeAxe = -1;
+	}
+
 	@Override
 	protected void onDisable() {
+		restoreAfterShield();
 		attackDelay = 0;
 		lastTarget = null;
 		current = null;
@@ -230,6 +288,7 @@ public class KillAura extends Module {
 	@Override
 	public void onWorldLeave() {
 		current = null;
+		beforeAxe = -1;
 		randomFor = null;
 		lastTarget = null;
 		attackDelay = 0;

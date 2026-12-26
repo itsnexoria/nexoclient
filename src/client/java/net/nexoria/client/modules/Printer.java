@@ -39,6 +39,7 @@ import net.nexoria.client.setting.NumberSetting;
  * Only block types are placed: stairs, logs and other directional blocks may face the wrong way.
  */
 public class Printer extends Module implements Renderable {
+	private static final int PULLING = -2;
 	private static Printer instance;
 	private static Schematic loaded;
 	private static BlockPos origin;
@@ -58,6 +59,7 @@ public class Printer extends Module implements Renderable {
 	private int wait;
 	private int rescan;
 	private int placedTotal;
+	private int unloaded;
 	private final double[] rect = new double[4];
 
 	public Printer() {
@@ -164,7 +166,7 @@ public class Printer extends Module implements Renderable {
 			return;
 		}
 		if (todo.isEmpty()) {
-			if (rescan == 19) Commands.say("Printer: nothing left to place" + (missing.isEmpty() ? "." : ", but you're missing " + missing.size() + " block type(s): " + names(missing)));
+			if (rescan == 19) Commands.say(unloaded > 0 ? "Printer: " + unloaded + " block(s) are in chunks that aren't loaded. Walk closer to continue." : "Printer: nothing left to place" + (missing.isEmpty() ? "." : ", but you're missing " + missing.size() + " block type(s): " + names(missing)));
 			return;
 		}
 
@@ -174,6 +176,7 @@ public class Printer extends Module implements Renderable {
 			if (!Placer.inReach(pos, reach.get()) || !mc.level.getBlockState(pos).canBeReplaced()) continue;
 			Block b = todoBlocks.get(i);
 			int slot = slotFor(p, b.asItem());
+			if (slot == PULLING) break; // the block is on its way into the hotbar; place it next tick
 			if (slot == -1) {
 				missing.add(b);
 				continue;
@@ -189,10 +192,14 @@ public class Printer extends Module implements Renderable {
 	/** Everything in the schematic that isn't built yet, in the chosen order. */
 	private void rebuildTodo(LocalPlayer p) {
 		List<int[]> idx = new ArrayList<>(); // {entry index}
+		unloaded = 0;
 		for (int i = 0; i < loaded.blocks.size(); i++) {
 			Schematic.Entry e = loaded.blocks.get(i);
 			BlockPos pos = origin.offset(e.x(), e.y(), e.z());
-			if (!mc.level.hasChunkAt(pos)) continue;
+			if (!mc.level.hasChunkAt(pos)) {
+				unloaded++;
+				continue;
+			}
 			if (mc.level.getBlockState(pos).getBlock() == e.block()) continue; // already built
 			if (!mc.level.getBlockState(pos).canBeReplaced()) continue;        // something else is there
 			idx.add(new int[] {i});
@@ -206,6 +213,7 @@ public class Printer extends Module implements Renderable {
 
 		todo.clear();
 		todoBlocks.clear();
+		missing.clear(); // re-judged on every rebuild, so restocked blocks stop showing as missing
 		for (int[] a : idx) {
 			Schematic.Entry e = loaded.blocks.get(a[0]);
 			todo.add(origin.offset(e.x(), e.y(), e.z()));
@@ -220,7 +228,7 @@ public class Printer extends Module implements Renderable {
 		for (int i = 9; i < 36; i++) {
 			if (p.getInventory().getItem(i).is(item)) {
 				mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, i, 8, ClickType.SWAP, p);
-				return 8;
+				return PULLING;
 			}
 		}
 		return -1;

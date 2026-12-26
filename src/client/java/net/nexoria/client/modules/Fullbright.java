@@ -28,6 +28,9 @@ public class Fullbright extends Module {
 
 	@Override
 	protected void onDisable() {
-		if (mc.player != null) mc.player.removeEffect(MobEffects.NIGHT_VISION);
+		if (mc.player == null) return;
+		// only remove our own long effect, never a real night vision potion
+		MobEffectInstance cur = mc.player.getEffect(MobEffects.NIGHT_VISION);
+		if (cur != null && cur.getDuration() > 50000) mc.player.removeEffect(MobEffects.NIGHT_VISION);
 	}
 }

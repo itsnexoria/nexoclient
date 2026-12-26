@@ -26,6 +26,12 @@ public final class Theme {
 			case "Mono": return 0xFFE8E8F4;
 			case "Rainbow": return rainbow(offset, 0);
 			case "Custom": return ClientModule.INSTANCE.customColor();
+			case "Midnight": return 0xFF5C6CFF;
+			case "Toxic": return 0xFF9DFF3D;
+			case "Lava": return 0xFFFF6A2B;
+			case "Ice": return 0xFF9BE7FF;
+			case "Gold": return 0xFFFFD24D;
+			case "Wave": return lerp(0xFF8B6BFF, 0xFFFF6BD6, (float) (Math.sin(System.currentTimeMillis() / 600.0 + offset * 0.35) * 0.5 + 0.5));
 			default: return 0xFF8B6BFF;
 		}
 	}
@@ -44,6 +50,12 @@ public final class Theme {
 			case "Mono": return 0xFF8A8AA0;
 			case "Rainbow": return rainbow(offset, 70);
 			case "Custom": return lerp(ClientModule.INSTANCE.customColor(), 0xFFFFFFFF, 0.3f);
+			case "Midnight": return 0xFF9B5CFF;
+			case "Toxic": return 0xFF2BFFB0;
+			case "Lava": return 0xFFFF2B4E;
+			case "Ice": return 0xFFD6C9FF;
+			case "Gold": return 0xFFFF9B3D;
+			case "Wave": return lerp(0xFFFF6BD6, 0xFF8B6BFF, (float) (Math.sin(System.currentTimeMillis() / 600.0 + offset * 0.35) * 0.5 + 0.5));
 			default: return 0xFFFF6BD6;
 		}
 	}

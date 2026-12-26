@@ -1,5 +1,6 @@
 package net.nexoria.client.core;
 
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.CraftingTableBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -42,28 +43,24 @@ public final class Placer {
 	public static boolean place(BlockPos pos, int slot) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer p = mc.player;
-		if (mc.gameMode == null || slot < 0) return false;
+		if (p == null || mc.level == null || mc.gameMode == null || slot < 0) return false;
 		if (!mc.level.getBlockState(pos).canBeReplaced()) return false;
 
-		// Prefer clicking a plain block. Clicking a chest, door, button and so on opens or toggles it instead of
-		// placing, so those are only used when nothing else is next to the spot.
-		for (int pass = 0; pass < 2; pass++) {
-			for (Direction d : Direction.values()) {
-				BlockPos n = pos.relative(d);
-				BlockState ns = mc.level.getBlockState(n);
-				if (ns.isAir() || ns.canBeReplaced()) continue;
-				if (pass == 0 && interactive(ns)) continue;
+		// Only build against plain blocks: clicking a chest, door, button and so on opens or toggles it instead of placing.
+		for (Direction d : Direction.values()) {
+			BlockPos n = pos.relative(d);
+			BlockState ns = mc.level.getBlockState(n);
+			if (ns.isAir() || ns.canBeReplaced() || interactive(ns)) continue;
 
-				Direction face = d.getOpposite();
-				Vec3 hit = Vec3.atCenterOf(n).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
-				Inventory inv = p.getInventory();
-				int prev = inv.getSelectedSlot();
-				inv.setSelectedSlot(slot);
-				mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, n, false));
-				p.swing(InteractionHand.MAIN_HAND);
-				inv.setSelectedSlot(prev);
-				return true;
-			}
+			Direction face = d.getOpposite();
+			Vec3 hit = Vec3.atCenterOf(n).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+			Inventory inv = p.getInventory();
+			int prev = inv.getSelectedSlot();
+			inv.setSelectedSlot(slot);
+			InteractionResult result = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, n, false));
+			if (result.consumesAction()) p.swing(InteractionHand.MAIN_HAND);
+			inv.setSelectedSlot(prev);
+			return result.consumesAction(); // false = nothing was placed, so callers try again
 		}
 		return false;
 	}

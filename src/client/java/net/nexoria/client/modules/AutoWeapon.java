@@ -56,6 +56,7 @@ public class AutoWeapon extends Module {
 
 	@Override
 	protected void onDisable() {
+		if (prevSlot >= 0 && mc.player != null) mc.player.getInventory().setSelectedSlot(prevSlot);
 		prevSlot = -1;
 	}
 

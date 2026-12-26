@@ -3,7 +3,7 @@
 Generated from the source by `tools/gen_docs.py`. Every module also has **Hold Bind**, **Show In List** and **Favorite**.
 Hover any option in the menu for the same explanation, middle-click an option to reset it, and use **Reset all options** at the bottom of a module.
 
-109 modules in 5 categories.
+114 modules in 5 categories.
 
 ## Combat
 
@@ -33,6 +33,9 @@ Smoothly aims at the best target.
 | AntiBot | On/off | on | Ignores fake players that servers use as bots or decoys. |
 | Ignore Teammates | On/off | on | Skips players on your scoreboard team. |
 | Aim At Creative Players | On/off | off | Also aims at players in creative mode. |
+| Silent Rotations | On/off | off |  |
+| Predict Movement | On/off | off |  |
+| Predict Strength | Number | 1.0  (0.1 to 3.0, step 0.1) |  |
 
 ### AnchorAura
 
@@ -46,6 +49,7 @@ Places, charges and detonates respawn anchors near the nearest player (not in th
 | Min Self Distance | Number | 4.0  (2.0 to 10.0, step 0.5) | Won't detonate an anchor closer to you than this. |
 | Delay (ticks) | Number | 2  (0 to 20, step 1) | Ticks to wait between actions. 20 ticks = 1 second. Lower is faster. |
 | Switch Back | On/off | on | Goes back to the slot you were on once you're done. |
+| Instant Detonate | On/off | on |  |
 
 ### AutoBlock
 
@@ -99,6 +103,19 @@ Places and breaks end crystals using estimated damage (enemy vs you).
 | Switch Back | On/off | on | Goes back to the slot you were on once you're done. |
 | Auto Obsidian | On/off | off | If there's nothing to put a crystal on near the target, places an obsidian block first. |
 | Target Priority | Choice | Closest  (one of: Closest, Lowest Health) | Closest goes after the nearest player, Lowest Health after the weakest one in range. |
+| Instant Place | On/off | on |  |
+| Silent Rotations | On/off | off |  |
+| Hold Slot After Use (ticks) | Number | 4  (0 to 20, step 1) |  |
+| Face Place Below HP | Number | 8  (0 to 36, step 1) |  |
+
+### AutoLog
+
+Disconnects when your health gets dangerously low.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| Below Health | Number | 6  (1 to 19, step 1) |  |
+| Only Without Totems | On/off | on |  |
 
 ### AutoPot
 
@@ -116,6 +133,16 @@ Throws Instant Health splash potions when your health is low.
 | Cooldown Jitter (ticks) | Number | 0  (0 to 20, step 1) | Adds a random extra wait between potion throws. |
 | Cooldown (ticks) | Number | 12  (2 to 60, step 1) | Minimum ticks between potion throws. |
 
+### AutoShield
+
+Blocks with your offhand shield when you are threatened (weapon in main hand).
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| Enemy Range | Number | 4.0  (2.0 to 8.0, step 0.5) |  |
+| Block Melee | On/off | on |  |
+| Block Projectiles | On/off | on |  |
+
 ### AutoTotem
 
 Keeps a Totem of Undying in your offhand (or a hotbar slot).
@@ -131,6 +158,9 @@ Keeps a Totem of Undying in your offhand (or a hotbar slot).
 | Only If Offhand Empty | On/off | off | Only moves a totem in when your offhand is empty, never replacing another item. |
 | Pause While Using Item | On/off | off | Does nothing while you are eating, drawing a bow or blocking. |
 | Instant Re-equip After Pop | On/off | on | The moment your own totem pops, the next one is equipped with no delay. |
+| Predict Crystal Damage | On/off | on |  |
+| Pre-Stage In Combat | On/off | off |  |
+| Combat Range | Number | 6.0  (2.0 to 16.0, step 0.5) |  |
 
 ### AutoTrap
 
@@ -191,6 +221,7 @@ Aims your bow or crossbow at the best target (drop + lead).
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | Range | Number | 50  (10 to 200, step 5) | Aims at targets within this many blocks. |
+| Silent Rotations | On/off | off |  |
 | Predict Movement | On/off | on | Leads the shot to where a moving target will be and accounts for arrow drop. |
 | Prediction Scale | Number | 1.0  (0.5 to 2.0, step 0.1) | Multiplies how far ahead it leads a moving target. 1 is exact, change it if shots land short or long. |
 | Aim At | Choice | Center  (one of: Center, Head, Feet) | Center, Head or Feet of the target. |
@@ -260,7 +291,7 @@ Auto-attacks targets in range.
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | Range | Number | 3.5  (1.0 to 6.0, step 0.1) | Attack targets within this many blocks. Most servers only allow about 3 to 4.5. |
-| Priority | Choice | Distance  (one of: Distance, Health, Angle, Armor, Hurt Time) | Which target to hit first: Distance, lowest Health, closest to your Angle, lowest Armor, or lowest Hurt Time. |
+| Priority | Choice | Distance  (one of: Distance, Health, Angle, Armor, Hurt Time, Smart) | Which target to hit first: Distance, lowest Health, closest to your Angle, lowest Armor, or lowest Hurt Time. |
 | Players | On/off | on | Include other players. |
 | Mobs | On/off | off | Include mobs (zombies, creepers, animals...). |
 | Animals | On/off | off | Also attack passive animals (cows, pigs...). |
@@ -295,6 +326,14 @@ Auto-attacks targets in range.
 | Sprint Reset (W-Tap) | On/off | off | Stops your sprint after each hit so it restarts, which keeps the extra knockback. |
 | Pause In Screens | On/off | on | Stops attacking while a menu or inventory is open. |
 | Pause While Using Item | On/off | off | Does nothing while you are eating, drawing a bow or blocking. |
+| Smart Crit | On/off | off |  |
+| Silent Rotations | On/off | off |  |
+| Backtrack | On/off | off |  |
+| Backtrack Window (ms) | Number | 200  (50 to 500, step 10) |  |
+| Predict Movement | On/off | off |  |
+| Predict Strength | Number | 1.0  (0.1 to 3.0, step 0.1) |  |
+| Expand Hitbox | On/off | off |  |
+| Expand Amount | Number | 0.15  (0.05 to 0.6, step 0.05) |  |
 
 ### PopCounter
 
@@ -369,6 +408,10 @@ Attacks whatever your crosshair is on, when your cooldown is ready.
 | Max Target Hurt Time | Number | 10  (0 to 10, step 1) | Only hits a target whose hurt timer is at or below this. Lower waits for their invulnerability frames to end; 10 hits anytime. |
 | Miss Chance % | Number | 0  (0 to 50, step 1) | Chance that an attack is only a swing and doesn't hit, like a real player's whiffs. |
 | Pause While Using Item | On/off | off | Does nothing while you are eating, drawing a bow or blocking. |
+| AntiBot | On/off | on | Ignores fake players that servers use as bots or decoys. |
+| Ignore Teammates | On/off | on | Skips players on your scoreboard team. |
+| Attack Creative Players | On/off | off | Also hits players in creative mode, who can't be hurt. |
+| Skip Blocking Targets | On/off | on |  |
 
 ### Velocity
 
@@ -435,6 +478,15 @@ Your movement is held back, then released all at once when you disable it.
 | Pulse (ticks, 0 = off) | Number | 0  (0 to 100, step 1) | Releases the held movement every this many ticks and keeps blinking, so it looks like lag instead of a freeze. |
 | Release When Hurt | On/off | off | Releases everything and stops when you take damage. |
 
+### BunnyHop
+
+Chains sprint-jumps automatically for a steady speed boost.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| Boost | Number | 1.08  (1.0 to 1.3, step 0.01) |  |
+| Force Sprint | On/off | on |  |
+
 ### ElytraBot
 
 Flies to coordinates with an elytra and fireworks. Use .elytra <x> <z> or .elytra highway <direction>.
@@ -477,6 +529,10 @@ Control your elytra: W = fly forward, Space/Shift = up/down. Jump in the air to 
 | Auto Takeoff | On/off | on | Starts gliding for you when you press jump in the air while wearing an elytra. |
 | Takeoff Cooldown (ticks) | Number | 10  (5 to 40, step 1) | Minimum ticks between auto takeoffs. |
 | Reset Fall Distance | On/off | on | Sets your fall distance to zero client-side so you don't count as having fallen. |
+
+### ElytraSwap
+
+Swaps your chestplate for an elytra and back, then turns itself off.
 
 ### EntitySpeed
 
@@ -532,6 +588,7 @@ Follows a player. Set who with .follow <name>.
 | Jump When Blocked | On/off | on | Jumps when you run into a block. |
 | Turn Speed | Number | 0.5  (0.1 to 1.0, step 0.05) | How fast your view turns toward the player. |
 | Humanize Turning | On/off | on | Adds small natural wobble to turns and the odd hop while running. |
+| Silent Rotations (keep looking around) | On/off | off |  |
 
 **Buttons** (at the bottom of the options, the same as the chat commands):
 
@@ -576,6 +633,7 @@ Walks to coordinates. Use .goto <x> <y> <z>, .goto <x> <z> or .goto stop.
 | Replan Every (ticks) | Number | 100  (20 to 400, step 10) | How often it recalculates the path as new terrain loads. |
 | Arrive Distance | Number | 1.5  (0.5 to 5.0, step 0.5) | How close counts as having arrived. |
 | Humanize Turning | On/off | on | Adds a little natural wobble to turns. |
+| Silent Rotations (keep looking around) | On/off | off |  |
 | Turn Speed | Number | 0.45  (0.1 to 1.0, step 0.05) | How fast your view turns toward the next step. |
 | Show Path | On/off | on | Draws the planned route. Yellow means only part of the way is planned so far. |
 | Dig Through Blocks When Stuck | On/off | off | When there is no walkable route, mines the blocks in the way toward the goal. |
@@ -743,6 +801,7 @@ Move faster. Bhop/LowHop also hop constantly while moving.
 | Ground Only | On/off | off | Only speeds you up while on the ground. |
 | Work In Liquids | On/off | off | Also speeds you up in water and lava. |
 | Sneak Disables | On/off | on | Switches the effect off while you hold sneak. |
+| Instant Stop | On/off | off |  |
 
 ### Spider
 
@@ -802,6 +861,15 @@ Control your vehicle's flight: WASD + Space/Shift.
 | Hold Height When Idle | On/off | on | Keeps the vehicle in the air when you press nothing. Off lets it sink slowly. |
 
 ## Render
+
+### BaseFinder
+
+Finds likely player bases by counting storage blocks, and saves their coordinates.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| Min Storage Blocks | Number | 8  (2 to 64, step 1) |  |
+| Chunk Range | Number | 8  (2 to 32, step 1) |  |
 
 ### BlockSearch
 
@@ -884,7 +952,7 @@ Outline players/mobs/items through walls (friends are green).
 | Items | On/off | off | Include dropped items on the ground. |
 | Invisible | On/off | on | Include entities that are invisible. |
 | Ignore Teammates | On/off | off | Skips players on your scoreboard team. |
-| Color | Choice | Type  (one of: Type, Health, Distance, Rainbow) | How outlines are colored: by Type, by Health (green to red), by Distance, or Rainbow. Boxes, tracers and radar follow it too. |
+| Color | Choice | Type  (one of: Type, Health, Distance, Rainbow, Chams) | How outlines are colored: by Type, by Health (green to red), by Distance, or Rainbow. Boxes, tracers and radar follow it too. |
 | Range | Number | 96  (16 to 512, step 16) | Only highlights entities within this many blocks. |
 
 ### Fullbright
@@ -991,6 +1059,9 @@ Boxes around storage blocks and spawners, through walls.
 | Chunk Range | Number | 5  (1 to 32, step 1) | How many chunks around you are scanned for storage blocks. |
 | Scan Interval (ticks) | Number | 20  (2 to 200, step 1) | How often it re-scans nearby chunks. Higher is lighter on performance. |
 | Max Boxes | Number | 300  (20 to 2000, step 20) | Most boxes drawn at once. |
+| Min Value To Show | Number | 0  (0 to 200, step 5) |  |
+| Brighten By Value | On/off | on |  |
+| Show Value Label | On/off | on |  |
 | Draw Distance (0 = all) | Number | 0  (0 to 512, step 16) | Skips drawing boxes further away than this. |
 
 ### TargetHud
@@ -1215,6 +1286,10 @@ Harvests grown crops around you and replants them from your hotbar.
 | Potatoes | On/off | on | Harvest potatoes. |
 | Beetroot | On/off | on | Harvest beetroot. |
 | Nether Wart | On/off | on | Harvest nether wart. |
+| Sugar Cane | On/off | on |  |
+| Cactus | On/off | on |  |
+| Bamboo | On/off | off |  |
+| Bone Meal Crops | On/off | off |  |
 
 ### AutoFish
 
@@ -1237,6 +1312,7 @@ Digs a straight line to the nearest ore of the types you pick, mining everything
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | Search Range | Number | 16  (6 to 48, step 2) | How far it looks for ore. |
+| Silent Rotations (keep looking around) | On/off | off |  |
 | Coal | On/off | off | Mine coal ore. |
 | Iron | On/off | on | Mine iron ore. |
 | Copper | On/off | off | Mine copper ore. |
@@ -1347,6 +1423,7 @@ Grabs everything (or just what you want) from an opened chest.
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | Filter | Choice | All  (one of: All, Valuables, Gear, No Junk, My List) | All takes everything, Valuables only rare items, Gear only tools, weapons and armor, No Junk skips rotten flesh, dirt and the like, My List only what you added with .loot add <item>. |
+| Min Value (Valuables mode) | Number | 4  (1 to 60, step 1) |  |
 | Items/Tick | Number | 2  (1 to 27, step 1) | Stacks taken from the chest each tick. |
 | Delay (ticks) | Number | 0  (0 to 20, step 1) | Ticks to wait between grabs. 0 is as fast as possible. |
 | Delay Jitter (ticks) | Number | 0  (0 to 10, step 1) | Adds a random extra delay of up to this many ticks, so the timing isn't perfectly regular. |
@@ -1430,6 +1507,7 @@ Breaks blocks around you. All = anything, Flat = only at/above your feet, Smash 
 | Through Walls | On/off | on | Also breaks blocks you can't see. Off only breaks ones with a clear line. |
 | Skip Containers | On/off | on | Never breaks chests, furnaces and other blocks with inventories. |
 | Rotate | On/off | off | Turns your view toward what it's acting on. |
+| Silent Rotations | On/off | off |  |
 | Rotation Speed | Number | 0.6  (0.1 to 1.0, step 0.05) | How fast your view turns. 1 snaps instantly. |
 | Skip Falling Blocks | On/off | off | Never breaks sand, gravel and other falling blocks. |
 | List Use | Choice | Off  (one of: Off, Only These, Never These) | Off ignores the .nuker list, Only These breaks just the listed blocks, Never These breaks everything except them. |
@@ -1497,6 +1575,7 @@ Hold attack on a log to chop the entire tree it belongs to.
 | Max Logs | Number | 150  (10 to 500, step 10) | Most logs it will treat as one tree. |
 | Top Down | On/off | on | Cuts from the top of the tree down. Off cuts nearest first. |
 | Rotate | On/off | off | Turns your view toward what it's acting on. |
+| Silent Rotations | On/off | off |  |
 | Keep Bottom Log | On/off | off | Leaves the log you started on, so the tree stump stays. |
 
 ### Tunnel
@@ -1511,6 +1590,7 @@ Digs a straight tunnel the way you face. Stops at lava, water and drops.
 | Walk Forward | On/off | on | Walks forward by itself once the way is clear. |
 | Lock To Straight Line | On/off | on | Snaps your view to the nearest compass direction so the tunnel stays straight. |
 | Rotate To Blocks | On/off | off | Turns your view toward each block as it's dug. |
+| Silent Rotations | On/off | off |  |
 | Stop At Lava/Water | On/off | on | Stops and turns itself off if a liquid is in the way. |
 | Stop At Drops | On/off | on | Stops and turns itself off before walking off a ledge. |
 | Stop When Hurt | On/off | on | Stops and turns itself off if you take damage. |
@@ -1574,9 +1654,12 @@ HUD and theme options.
 
 | Option | Type | Default | What it does |
 |---|---|---|---|
-| Theme | Choice | Nexo  (one of: Nexo, Ocean, Sunset, Forest, Cherry, Mono, Rainbow, Custom) | Colour theme for the GUI and HUD. |
+| Theme | Choice | Nexo  (one of: Nexo, Ocean, Sunset, Forest, Cherry, Mono, Rainbow, Custom, Midnight, Toxic, Lava, Ice, Gold, Wave) | Colour theme for the GUI and HUD. |
 | Custom Color | Color | 0x8B6BFF | Pick the Custom theme color with the hue, saturation and brightness bars. |
-| GUI Module Order | Choice | Default  (one of: Default, Alphabetical, Enabled First) | Order of modules in the menu: Default, Alphabetical, or Enabled First. |
+| GUI Size | Choice | Normal  (one of: Compact, Normal, Large, Fill) | How big the menu window is. Fill covers almost the whole screen, Compact is small. |
+| Menu Animations | On/off | on | Slide-in when the menu opens and smooth highlight movement. Turn off for an instant, static menu. |
+| GUI Module Order | Choice | Default  (one of: Default, Alphabetical, Enabled First, Favorites First) | Order of modules in the menu: Default, Alphabetical, or Enabled First. |
+| Menu Particles | On/off | on |  |
 | Auto Profile Per Server | On/off | off | On joining a server, loads the profile you saved for it with .config here. |
 | List Side | Choice | Right  (one of: Right, Left) | Which side of the screen the list of enabled modules is on. |
 | Watermark | On/off | on | Shows the client name in the corner of the screen. |
@@ -1586,6 +1669,13 @@ HUD and theme options.
 | FPS | On/off | off | Shows your frames per second on the HUD. |
 | Clock | On/off | off | Shows the current time on the HUD. |
 | Nether/Overworld Coords | On/off | off | Shows what your coordinates are in the other dimension (divided or multiplied by 8). |
+| List Module Info | On/off | on |  |
+| Server TPS | On/off | on |  |
+| Armor HUD | On/off | on |  |
+| Potion Timers | On/off | on |  |
+| Keystrokes + CPS | On/off | off |  |
+| Toggle Sounds | On/off | on |  |
+| Low Health Warning | On/off | on |  |
 | HUD Opacity % | Number | 56  (10 to 100, step 5) | How solid the dark panels behind HUD text are. |
 | List Sort | Choice | Length  (one of: Length, Alphabetical) | Orders the module list by name Length or Alphabetically. |
 | Hide Render Modules In List | On/off | off | Leaves ESP, Xray and other render modules out of the module list. |

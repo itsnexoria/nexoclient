@@ -29,16 +29,19 @@ mkdir -p "$work/sc/net/nexoria/client/core" "$work/sc/net/minecraft/world/level/
 cp "$src/core/Schematic.java" "$work/sc/net/nexoria/client/core/"
 cp "$here/stubs/schem/BlockLists.java" "$work/sc/net/nexoria/client/core/"
 cp "$here/stubs/net/minecraft/world/level/block/Block.java" "$work/sc/net/minecraft/world/level/block/"
-cp "$here/src/SchematicTest.java" "$work/sc/"
+cp "$here/src/SchematicTest.java" "$here/src/SchematicRejectTest.java" "$work/sc/"
 javac -d "$work/sc/out" $(find "$work/sc" -name '*.java')
 python3 "$here/gen_schematics.py" "$work/files"
 bad=0
 for f in "$work"/files/*; do
+  [ -f "$f" ] || continue
   case "$f" in *.expected) continue;; esac
   java -cp "$work/sc/out" SchematicTest "$f" | tail -n +2 | sed 's/^  //' | sort > "$work/got.txt"
   if diff -q "$work/got.txt" "$f.expected" > /dev/null; then echo "PASS $(basename "$f") ($(wc -l < "$f.expected") blocks)"; else echo "FAIL $(basename "$f")"; bad=1; fi
 done
 [ "$bad" = 0 ]
+# hostile files, with a small heap and a time limit so a memory or CPU problem fails the run
+timeout 60 java -Xmx256m -cp "$work/sc/out" SchematicRejectTest "$work"/files/bad/*
 
 echo "== color picker =="
 mkdir -p "$work/co/net/nexoria/client/setting"

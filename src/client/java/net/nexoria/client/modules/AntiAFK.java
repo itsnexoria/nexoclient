@@ -49,7 +49,7 @@ public class AntiAFK extends Module {
 			if (walkLeft > 0) return;
 			KeyMapping[] keys = {mc.options.keyUp, mc.options.keyLeft, mc.options.keyRight, mc.options.keyDown};
 			walkKey = Humanize.between(0, keys.length - 1);
-			keys[walkKey].setDown(true);
+			press(keys[walkKey], true);
 			walkLeft = Humanize.between(4, 12);
 		});
 		if (actions.isEmpty()) return;
@@ -64,7 +64,7 @@ public class AntiAFK extends Module {
 
 	private void releaseWalk() {
 		KeyMapping[] keys = {mc.options.keyUp, mc.options.keyLeft, mc.options.keyRight, mc.options.keyDown};
-		if (walkKey >= 0) keys[walkKey].setDown(false);
+		if (walkKey >= 0) press(keys[walkKey], false);
 		walkKey = -1;
 	}
 

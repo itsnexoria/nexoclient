@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nexo licenses</title>
+<style>
+body{margin:0;padding:24px;background:#0c0a0a;color:#f4eeed;font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:auto}
+input,button{font:inherit;padding:8px 12px;border-radius:4px;border:1px solid #3a2a28;background:#171212;color:inherit}
+button{cursor:pointer}button.go{background:#d4130f;border-color:#ff3319}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #2a1f1e;white-space:nowrap}
+code{user-select:all}
+</style>
+<h1>Nexo licenses</h1>
+<div class="row"><input id="token" type="password" placeholder="Admin token" autocomplete="off"><button class="go" id="load">Load keys</button></div>
+<div class="row"><input id="tier" value="Pro" size="8" aria-label="Tier"><input id="days" type="number" min="0" value="30" style="width:90px" aria-label="Days, 0 is lifetime"><button id="create">Create key</button></div>
+<p id="msg" role="status">Days 0 makes a lifetime key.</p>
+<div class="wrap"><table><thead><tr><th>Key<th>Tier<th>Status<th>Expires<th>Account<th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const $ = (id) => document.getElementById(id);
+async function api(path, body = {}) {
+  const r = await fetch(path, { method: "POST", headers: { Authorization: "Bearer " + $("token").value }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status === 401 ? "Wrong admin token" : "Request failed (" + r.status + ")");
+  return r.json();
+}
+const run = (fn) => fn().catch((e) => ($("msg").textContent = e.message));
+async function load() {
+  const { licenses } = await api("/admin/list");
+  $("rows").replaceChildren(...licenses.map((l) => {
+    const tr = document.createElement("tr");
+    const status = l.revoked ? "Revoked" : l.expires && Date.now() > l.expires ? "Expired" : "Active";
+    for (const v of [l.key, l.tier, status, l.expires ? new Date(l.expires).toLocaleDateString() : "Never", l.uuid || "Not used yet"]) {
+      const td = tr.insertCell();
+      td.appendChild(document.createElement("code")).textContent = v;
+    }
+    const cell = tr.insertCell();
+    for (const [label, action] of [["Unbind", "reset"], ["Revoke", "revoke"]]) {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.onclick = () => run(async () => {
+        if (action === "revoke" && !confirm("Revoke " + l.key + "?")) return;
+        await api("/admin/" + action, { key: l.key });
+        await load();
+      });
+      cell.appendChild(b);
+    }
+    return tr;
+  }));
+  $("msg").textContent = licenses.length ? licenses.length + " keys" : "No keys yet. Create one above.";
+}
+$("load").onclick = () => run(load);
+$("create").onclick = () => run(async () => {
+  const { key } = await api("/admin/create", { tier: $("tier").value, days: Number($("days").value) });
+  await load();
+  $("msg").textContent = "Created " + key;
+});
+</script>

@@ -49,7 +49,16 @@ public class InvMove extends Module {
 			}
 			applied = true;
 		} else if (applied) {
-			applied = false; // screen closed: real keyboard state takes over again
+			applied = false;
+			// screen closed: put the keys back to what the keyboard is really doing, or one could stay stuck
+			long handle = mc.getWindow().handle();
+			sync(handle, mc.options.keyUp);
+			sync(handle, mc.options.keyDown);
+			sync(handle, mc.options.keyLeft);
+			sync(handle, mc.options.keyRight);
+			sync(handle, mc.options.keyJump);
+			sync(handle, mc.options.keySprint);
+			sync(handle, mc.options.keyShift);
 		}
 	}
 

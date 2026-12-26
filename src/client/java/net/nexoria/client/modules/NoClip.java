@@ -8,6 +8,7 @@ import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.NumberSetting;
 
 public class NoClip extends Module {
+	private static NoClip instance;
 	private final BoolSetting fly = bool("Fly", true);
 	private final NumberSetting speed = num("Speed", 0.6, 0.1, 5.0, 0.1);
 	private final NumberSetting vSpeed = num("Vertical Speed", 0.6, 0.1, 5.0, 0.1);
@@ -16,14 +17,23 @@ public class NoClip extends Module {
 
 	public NoClip() {
 		super("NoClip", "Move through blocks (Space/Shift = up/down).", Category.MOVEMENT);
+		instance = this;
+	}
+
+	public static boolean passThrough() {
+		return instance != null && instance.isEnabled();
 	}
 
 	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
-		p.noPhysics = true;
+		// noPhysics itself is set by the movement hook (the game resets it at the start of every tick)
 		if (resetFall.get()) p.fallDistance = 0;
-		if (!fly.get()) return;
+		if (!fly.get()) {
+			// without physics gravity would pull you down through the world, so hold your height
+			p.setDeltaMovement(p.getDeltaMovement().x, 0, p.getDeltaMovement().z);
+			return;
+		}
 
 		double s = speed.get();
 		double[] d = Move.direction(p);
@@ -38,7 +48,6 @@ public class NoClip extends Module {
 	@Override
 	protected void onDisable() {
 		if (mc.player == null || mc.player.isSpectator()) return;
-		mc.player.noPhysics = false;
 		if (stopOnDisable.get()) mc.player.setDeltaMovement(0, 0, 0);
 	}
 }

@@ -5,7 +5,7 @@ Utility client for CheatSMP. Client-only Fabric mod. A small set of mixins hooks
 ## Build
 Needs JDK 21.
 
-    ./gradlew build        # jar ends up in build/libs/nexoclient-1.0.0.jar (not the -sources one)
+    ./gradlew build        # jar ends up in build/libs/nexoclient-<version>.jar (version set in gradle.properties; not the -sources one)
     ./gradlew runClient    # optional: test in a dev client (heavy on RAM)
 
 Low on RAM? Push to GitHub: .github/workflows/build.yml builds the jar for you
@@ -21,11 +21,12 @@ Drag the NEXO logo to move the window. Bottom-left chip cycles the theme
 
 ## Controls
 - Right Shift: open/close the ClickGUI (rebindable in Minecraft controls)
+- Right Ctrl: open/close the Window GUI (Wurst/Meteor style)
 - Mouse wheel scrolls whichever pane the cursor is over
 - Config saved to config/nexoclient.json
 
-## Modules (71)
-Combat: Burrow, AutoWeb, AnchorAura, BedAura, TntAura, BowSpam, PopCounter, KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
+## Modules (113)
+Combat: Burrow, AutoWeb, AnchorAura, BedAura, TntAura, BowSpam, PopCounter, KillAura, TriggerBot, AutoClicker, Aimbot, BowAimbot, AutoTotem, AutoLog, AutoShield, ElytraSwap, BaseFinder, AutoCrystal, AutoPot, AutoBlock, AutoWeapon,
         Surround, AutoTrap, Reach, Hitboxes, Criticals, Velocity
 Movement: GoTo, ElytraBot, Freecam, EntitySpeed, Follow, Flight, Speed, Step, HighJump, Glide, Jesus, Spider, FastLadder, AutoSprint, AutoWalk, Sneak, NoFall, NoSlow,
           SafeWalk, NoPush, Timer, AirJump, Parkour, ElytraFly, Strafe, LongJump, VehicleFly, Jetpack,
@@ -44,7 +45,7 @@ Every module has a "Hold Bind" setting: the keybind then only keeps it on while 
 Rubberband guard: 3 server teleports within 3s turns off the movement modules (Client > Anti-Rubberband).
 
 ## Licensing
-See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in chat.
+Licensing is switched off until `License.API_URL` is set (it is empty by default). See LICENSING.md in nexo-licensing.zip. `.license <key>` / `.license status` in chat.
 
 ## Chat commands (type in chat, never sent to the server)
     .toggle <module>     (.t)

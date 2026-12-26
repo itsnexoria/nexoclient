@@ -49,7 +49,7 @@ public class AutoClicker extends Module {
 
 		acc += curCps / 20f;
 		if (acc < 1f) return;
-		acc -= 1f;
+		acc = Math.min(acc - 1f, 1f); // above 20 CPS the backlog must not pile up
 		// every click rolls its own speed, so the rhythm is never a flat number
 		curCps = (float) Humanize.between(Math.min(minCps.get(), maxCps.get()), Math.max(minCps.get(), maxCps.get()));
 		if (Humanize.chance(skip.get())) return;

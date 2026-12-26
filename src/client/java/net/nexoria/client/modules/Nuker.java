@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.nexoria.client.core.Category;
 import net.nexoria.client.core.Module;
 import net.nexoria.client.core.Rotations;
+import net.nexoria.client.core.SilentRotations;
 import net.nexoria.client.setting.BoolSetting;
 import net.nexoria.client.setting.ModeSetting;
 import net.nexoria.client.setting.NumberSetting;
@@ -33,6 +34,7 @@ public class Nuker extends Module {
 	private final BoolSetting walls = bool("Through Walls", true);
 	private final BoolSetting skipContainers = bool("Skip Containers", true);
 	private final BoolSetting rotate = bool("Rotate", false);
+	private final BoolSetting silent = bool("Silent Rotations", false);
 	private final NumberSetting rotSpeed = num("Rotation Speed", 0.6, 0.1, 1.0, 0.05);
 	private final BoolSetting noGravel = bool("Skip Falling Blocks", false);
 	private final ModeSetting listUse = mode("List Use", "Off", "Off", "Only These", "Never These");
@@ -42,6 +44,22 @@ public class Nuker extends Module {
 
 	public Nuker() {
 		super("Nuker", "Breaks blocks around you. All = anything, Flat = only at/above your feet, Smash = instantly breakable blocks, Same Block = whatever you look at, Ores = ores only.", Category.PLAYER);
+	}
+
+	@Override
+	public boolean isMining() {
+		return current != null;
+	}
+
+	@Override
+	public void stopActions() {
+		stopMining();
+	}
+
+	/** Tells the server we gave up on the block, so no half-broken state is left behind. */
+	private void stopMining() {
+		if (current != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+		current = null;
 	}
 
 	@Override
@@ -59,7 +77,7 @@ public class Nuker extends Module {
 		if (mode.is("Same Block") && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
 			wanted = mc.level.getBlockState(hit.getBlockPos()).getBlock();
 		} else if (mode.is("Same Block")) {
-			current = null;
+			stopMining();
 			return;
 		}
 
@@ -90,7 +108,7 @@ public class Nuker extends Module {
 			}
 		}
 		if (found.isEmpty()) {
-			current = null;
+			stopMining();
 			return;
 		}
 
@@ -101,8 +119,15 @@ public class Nuker extends Module {
 		BlockPos best = found.get(0);
 		if (autoTool.get()) pickTool(p, mc.level.getBlockState(best));
 		if (rotate.get()) {
-			if (rotSpeed.get() >= 0.99) Rotations.face(p, Vec3.atCenterOf(best));
-			else Rotations.smooth(p, Vec3.atCenterOf(best), rotSpeed.getFloat());
+			if (silent.get()) {
+				if (rotSpeed.get() >= 0.99) SilentRotations.face(p, Vec3.atCenterOf(best));
+				else SilentRotations.smoothHuman(p, Vec3.atCenterOf(best), rotSpeed.getFloat(), 0f, 0f, false);
+				SilentRotations.sync(p);
+			} else {
+				if (rotSpeed.get() >= 0.99) Rotations.face(p, Vec3.atCenterOf(best));
+				else Rotations.smooth(p, Vec3.atCenterOf(best), rotSpeed.getFloat());
+				Rotations.sync(p);
+			}
 		}
 
 		if (p.getAbilities().instabuild && perTick.getInt() > 1) {
@@ -146,11 +171,11 @@ public class Nuker extends Module {
 
 	@Override
 	protected void onDisable() {
-		current = null;
+		stopMining();
 	}
 
 	@Override
 	public void onWorldLeave() {
-		current = null;
+		stopMining();
 	}
 }

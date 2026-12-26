@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.LongAdder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.nexoria.client.gui.Notifications;
 import net.nexoria.client.modules.ClientModule;
 
@@ -44,6 +45,13 @@ public final class Events {
 	public static boolean send(Packet<?> p) {
 		if (stats) SENT.computeIfAbsent(p.getClass().getSimpleName(), k -> new LongAdder()).increment();
 		if (BYPASS.get() || Minecraft.getInstance().player == null) return true;
+		if (p instanceof net.minecraft.network.protocol.game.ServerboundMovePlayerPacket movePacket) {
+			var fake = SilentRotations.substitute(movePacket);
+			if (fake != null) {
+				sendRaw(fake);
+				return false; // the real packet (with your true camera angle) never goes out
+			}
+		}
 		for (Module m : ModuleManager.MODULES) {
 			try {
 				if (m.isEnabled() && m instanceof PacketListener l && !l.onSend(p)) return false;
@@ -57,7 +65,10 @@ public final class Events {
 	public static boolean receive(Packet<?> p) {
 		if (stats) RECV.computeIfAbsent(p.getClass().getSimpleName(), k -> new LongAdder()).increment();
 		if (Minecraft.getInstance().player == null) return true;
+		Tps.onPacket();
+		if (p instanceof ClientboundSetTimePacket) Tps.onTimeUpdate();
 		if (p instanceof ClientboundPlayerPositionPacket) rubberband();
+		Backtrack.onReceive(p); // always recorded; cheap, and modules opt in per-call with boxAt()
 		for (Module m : ModuleManager.MODULES) {
 			try {
 				if (m.isEnabled() && m instanceof PacketListener l && !l.onReceive(p)) return false;
@@ -76,7 +87,7 @@ public final class Events {
 
 	// ------------------------------------------------------------ rubberband guard
 
-	private static void rubberband() {
+	private static synchronized void rubberband() {
 		ClientModule cm = ClientModule.INSTANCE;
 		if (cm == null || !cm.antiRubberband.get()) return;
 		long now = System.currentTimeMillis();

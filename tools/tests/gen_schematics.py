@@ -64,3 +64,28 @@ litematic('b.litematic', ['minecraft:air', 'minecraft:stone', 'minecraft:dirt', 
 litematic('wide.litematic', ['minecraft:air'] + ['minecraft:b%d' % i for i in range(1, 7)], 5, 4, 3, 11)
 # 12 palette entries -> 4 bits
 litematic('four.litematic', ['minecraft:air'] + ['minecraft:b%d' % i for i in range(1, 12)], 5, 4, 3, 7)
+
+
+# ---- hostile files: every one must be rejected with an error, never crash, hang or eat all the memory ----
+os.makedirs(os.path.join(out, 'bad'), exist_ok=True)
+def bad(name, data, zipped=True): open(os.path.join(out, 'bad', name), 'wb').write(gzip.compress(data) if zipped else data)
+def sponge(w_, h_, l_, data=(0,), extra=()):
+    return tag(10, 'Schematic', comp([tag(2, 'Width', short(w_)), tag(2, 'Height', short(h_)), tag(2, 'Length', short(l_)),
+        tag(10, 'Palette', comp([tag(3, 'minecraft:stone', integer(0))])), tag(7, 'BlockData', bytearr(list(data)))] + list(extra)))
+bad('huge-size.schem', sponge(32767, 32767, 32767))
+bad('negative-size.schem', sponge(-5, 2, 2))
+bad('zero-width.schem', sponge(0, 2, 2))
+bad('truncated-varint.schem', sponge(2, 2, 2, data=[0x80, 0x80]))
+bad('negative-array.schem', tag(10, 'Schematic', comp([tag(7, 'BlockData', integer(-1))])))
+bad('giant-array.schem', tag(10, 'Schematic', comp([tag(7, 'BlockData', integer(2000000000))])))
+deep = b''
+for i in range(5000): deep += bytes([10]) + s16('a')
+bad('deeply-nested.nbt', bytes([10]) + s16('') + deep + b'\x00' * 5001)
+bad('zip-bomb.schem', tag(10, 'Schematic', comp([tag(7, 'BlockData', bytearr(bytes(8000000)))] * 10)))
+bad('not-nbt.schem', b'hello world, definitely not a schematic', zipped=False)
+bad('truncated-file.schem', gzip.compress(sponge(2, 2, 2))[:20], zipped=False)
+short_states = comp([tag(10, 'Position', comp([tag(3, 'x', integer(0)), tag(3, 'y', integer(0)), tag(3, 'z', integer(0))])),
+    tag(10, 'Size', comp([tag(3, 'x', integer(64)), tag(3, 'y', integer(64)), tag(3, 'z', integer(64))])),
+    tag(9, 'BlockStatePalette', lst(10, [comp([tag(8, 'Name', string('minecraft:stone'))])])), tag(12, 'BlockStates', longarr([0]))])
+bad('short-states.litematic', tag(10, '', comp([tag(10, 'Regions', comp([tag(10, 'r', short_states)]))])))
+bad('wrong-types.schem', tag(10, 'Schematic', comp([tag(8, 'Width', string('wide'))])))

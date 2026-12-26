@@ -1,5 +1,8 @@
 package net.nexoria.client.core;
 
+import net.minecraft.client.KeyMapping;
+import java.util.Set;
+import java.util.HashSet;
 import net.nexoria.client.setting.ActionSetting;
 import net.nexoria.client.setting.ColorSetting;
 import java.util.ArrayList;
@@ -20,6 +23,10 @@ public abstract class Module {
 	public final String name;
 	public final String description;
 	public final Category category;
+	private final Set<KeyMapping> heldKeys = new HashSet<>();
+	private int changes;
+	private int failures;
+	private long lastFailure;
 	public final List<Setting> settings = new ArrayList<>();
 	/** When on, the keybind only keeps the module enabled while the key is held. */
 	public final BoolSetting holdBind = new BoolSetting("Hold Bind", false);
@@ -67,16 +74,85 @@ public abstract class Module {
 			return;
 		}
 		enabled = value;
+		int mine = ++changes;
 		try {
 			if (value) onEnable(); else onDisable();
 		} catch (Throwable t) {
 			ModuleManager.LOGGER.error("Module {} failed on toggle", name, t);
+			if (value && mine == changes) {
+				// it never started properly: roll back instead of leaving a half-enabled module behind
+				enabled = false;
+				try {
+					onDisable();
+				} catch (Throwable again) {
+					ModuleManager.LOGGER.error("Module {} also failed to clean up", name, again);
+				}
+				releaseKeys();
+				Notifications.push(name + " failed to start (see the log)", 0xFFFF5566);
+				return;
+			}
 		}
+		if (!enabled) {
+			releaseKeys();
+			stopActions();
+		}
+		// onEnable() may have switched the module straight off again; that inner call already saved and notified
+		if (mine != changes) return;
 		Config.save();
 		ClientModule cm = ClientModule.INSTANCE;
+		if (!Config.isLoading() && mc.player != null && cm != null && cm.toggleSounds.get()) net.nexoria.client.gui.Sounds.toggle(value);
 		if (!Config.isLoading() && mc.player != null && cm != null && cm.toggleMessages.get() && cm != this && !name.equals("Panic")) {
 			Notifications.push(name + (value ? " enabled" : " disabled"), value ? Theme.accent() : 0xFFFF5566);
 		}
+	}
+
+	/**
+	 * Holds or releases a movement/use key for this module. Keys held this way are let go automatically when the module
+	 * is switched off, when you leave the world, and (for modules that pause in menus) when a screen opens.
+	 * Releasing only affects a key this module is actually holding, so it never fights your own keyboard.
+	 */
+	protected void press(KeyMapping key, boolean down) {
+		if (down) {
+			key.setDown(true);
+			heldKeys.add(key);
+		} else if (heldKeys.remove(key)) {
+			key.setDown(false);
+		}
+	}
+
+	/** Lets go of every key this module is holding. */
+	public void releaseKeys() {
+		for (KeyMapping key : heldKeys) key.setDown(false);
+		heldKeys.clear();
+	}
+
+	/** Short detail shown next to the name in the on-screen module list; "" for none. */
+	public String listInfo() {
+		for (Setting s : settings) {
+			if (s instanceof ModeSetting m && m.name.equals("Mode")) return m.get();
+		}
+		return "";
+	}
+
+	/** True while this module is breaking a block itself. */
+	public boolean isMining() {
+		return false;
+	}
+
+	/** Abandon whatever is in progress (a block being mined...). Called when paused, switched off or leaving the world. */
+	public void stopActions() {}
+
+	/** Modules that steer or attack on their own override this to stop while a menu, chat or inventory is open. */
+	public boolean pausesInScreens() {
+		return false;
+	}
+
+	/** Counts a tick crash; true once it has happened often enough (5 times within 10 seconds) to give up. */
+	boolean tickFailed() {
+		long now = System.currentTimeMillis();
+		if (now - lastFailure > 10_000L) failures = 0;
+		lastFailure = now;
+		return ++failures >= 5;
 	}
 
 	/** Used by the config loader: sets state without firing onEnable/onDisable. */

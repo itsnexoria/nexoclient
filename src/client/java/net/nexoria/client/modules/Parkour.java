@@ -21,6 +21,11 @@ public class Parkour extends Module {
 	}
 
 	@Override
+	public boolean pausesInScreens() {
+		return true;
+	}
+
+	@Override
 	public void onTick() {
 		LocalPlayer p = mc.player;
 		if (!p.onGround() || (sneakDisables.get() && p.isShiftKeyDown())) return;

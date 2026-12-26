@@ -1,5 +1,6 @@
 package net.nexoria.client.core;
 
+import net.nexoria.client.gui.Notifications;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +14,11 @@ import net.nexoria.client.modules.AntiVoid;
 import net.nexoria.client.modules.AutoBlock;
 import net.nexoria.client.modules.AutoClicker;
 import net.nexoria.client.modules.AutoFish;
+import net.nexoria.client.modules.AutoLog;
+import net.nexoria.client.modules.AutoShield;
+import net.nexoria.client.modules.ElytraSwap;
+import net.nexoria.client.modules.BaseFinder;
+import net.nexoria.client.modules.BunnyHop;
 import net.nexoria.client.modules.AutoPot;
 import net.nexoria.client.modules.AutoReplenish;
 import net.nexoria.client.modules.AutoTrap;
@@ -130,6 +136,11 @@ public final class ModuleManager {
 		MODULES.add(new TriggerBot());
 		MODULES.add(new Aimbot());
 		MODULES.add(new AutoTotem());
+		MODULES.add(new AutoLog());
+		MODULES.add(new AutoShield());
+		MODULES.add(new ElytraSwap());
+		MODULES.add(new BaseFinder());
+		MODULES.add(new BunnyHop());
 		MODULES.add(new Reach());
 		MODULES.add(new Criticals());
 		MODULES.add(new Velocity());
@@ -271,8 +282,17 @@ public final class ModuleManager {
 
 	/** Fired when the connection closes: lets modules throw away state that belongs to the old world/server. */
 	public static void onDisconnect() {
+		// the disconnect event can arrive on the network thread; module state belongs to the game thread
+		Minecraft client = Minecraft.getInstance();
+		if (!client.isSameThread()) {
+			client.execute(ModuleManager::onDisconnect);
+			return;
+		}
+		Backtrack.clear();
 		for (Module m : MODULES) {
 			try {
+				m.releaseKeys();
+				m.stopActions();
 				m.onWorldLeave();
 			} catch (Throwable t) {
 				LOGGER.error("Module {} failed in onWorldLeave", m.name, t);
@@ -280,24 +300,32 @@ public final class ModuleManager {
 		}
 	}
 
+	/** Is any switched-on module breaking a block right now? */
+	public static boolean anyMining() {
+		for (Module m : MODULES) {
+			if (m.isEnabled() && m.isMining()) return true;
+		}
+		return false;
+	}
+
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null) return;
 
-		// Keybinds (only while no screen is open)
-		if (mc.screen == null) {
-			long handle = mc.getWindow().handle();
-			for (Module m : MODULES) {
-				if (m.getKey() < 0) continue;
-				boolean down = GLFW.glfwGetKey(handle, m.getKey()) == GLFW.GLFW_PRESS;
-				if (m.holdBind.get()) {
-					if (down && !m.keyWasDown) m.setEnabled(true);
-					else if (!down && m.keyWasDown) m.setEnabled(false);
-				} else if (down && !m.keyWasDown) {
-					m.toggle();
-				}
-				m.keyWasDown = down;
+		// Keybinds. The key state is tracked even while a screen is open (so nothing fires when it closes),
+		// but only acted on in game. Letting go of a hold bind always counts.
+		boolean inGame = mc.screen == null;
+		long handle = mc.getWindow().handle();
+		for (Module m : MODULES) {
+			if (m.getKey() < 0) continue;
+			boolean down = GLFW.glfwGetKey(handle, m.getKey()) == GLFW.GLFW_PRESS;
+			if (m.holdBind.get()) {
+				if (inGame && down && !m.keyWasDown) m.setEnabled(true);
+				else if (!down && m.keyWasDown) m.setEnabled(false);
+			} else if (inGame && down && !m.keyWasDown) {
+				m.toggle();
 			}
+			m.keyWasDown = down;
 		}
 
 		for (Module m : MODULES) {
@@ -306,13 +334,22 @@ public final class ModuleManager {
 				m.setEnabled(false);
 				continue;
 			}
+			if (mc.screen != null && m.pausesInScreens()) {
+				m.releaseKeys();
+				m.stopActions();
+				continue;
+			}
 			try {
 				long t0 = System.nanoTime();
 				m.onTick();
 				m.tickMicros = m.tickMicros * 0.95 + ((System.nanoTime() - t0) / 1000.0) * 0.05;
 			} catch (Throwable t) {
-				LOGGER.error("Module {} crashed, disabling it", m.name, t);
-				m.setEnabled(false);
+				// one bad tick (an entity vanishing mid-loop, a world change) shouldn't switch a module off for good
+				LOGGER.error("Module {} threw during its tick", m.name, t);
+				if (m.tickFailed()) {
+					Notifications.push(m.name + " kept crashing and was turned off", 0xFFFF5566);
+					m.setEnabled(false);
+				}
 			}
 		}
 	}
